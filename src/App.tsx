@@ -1,0 +1,524 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import type { CheckResult, Mode, ScanReport, Status } from "./types";
+import {
+  CATEGORY_ICON,
+  IconArrow,
+  IconGrid,
+  IconInfo,
+  IconList,
+  IconMoon,
+  IconNew,
+  IconSun,
+  IconPrint,
+  IconRefresh,
+  IconShield,
+  IconUsed,
+  LogoMark,
+  StatusGlyph,
+} from "./icons";
+import { UpdateBanner, UpdateSettings, useUpdater } from "./updates";
+
+type Screen =
+  | { kind: "start" }
+  | { kind: "scanning"; mode: Mode }
+  | { kind: "report"; report: ScanReport }
+  | { kind: "error"; message: string };
+
+type Page = "overview" | "checks" | "device";
+
+const PAGES: { id: Page; label: string; icon: () => ReactNode }[] = [
+  { id: "overview", label: "Overview", icon: IconGrid },
+  { id: "checks", label: "Health checks", icon: IconList },
+  { id: "device", label: "Device details", icon: IconInfo },
+];
+
+const STATUS_LABEL: Record<Status, string> = {
+  pass: "Pass",
+  info: "Info",
+  warning: "Warning",
+  fail: "Fail",
+  notSupported: "Not supported",
+  notTested: "Not tested",
+};
+
+const SCAN_STEPS = [
+  "System and Windows",
+  "Processor and memory",
+  "Graphics",
+  "Storage",
+  "Battery",
+  "Building your report",
+];
+
+const inTauri = "__TAURI_INTERNALS__" in window;
+
+type Theme = "light" | "dark";
+const THEME_KEY = "truespecylap.theme";
+
+function savedTheme(): Theme {
+  return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+}
+
+/** Reports always print in the light theme; the chosen theme comes back afterwards. */
+function printReport(theme: Theme) {
+  const root = document.documentElement;
+  root.dataset.theme = "light";
+  window.addEventListener("afterprint", () => (root.dataset.theme = theme), { once: true });
+  window.print();
+}
+
+/** Outside Tauri (`npm run dev` in a browser) the UI runs on sample data. */
+async function runScan(mode: Mode): Promise<ScanReport> {
+  if (inTauri) return invoke<ScanReport>("run_scan", { mode });
+  if (import.meta.env.DEV) {
+    const { sampleReport } = await import("./dev/sampleReport");
+    await new Promise((r) => setTimeout(r, 4000));
+    return { ...sampleReport, mode };
+  }
+  throw new Error("TrueSpecyLap must be run as the desktop app.");
+}
+
+/** Dev-only deep links (#scanning, #report, #checks, #device) for designing screens. */
+async function initialState(): Promise<{ screen: Screen; page: Page }> {
+  const start = { screen: { kind: "start" } as Screen, page: "overview" as Page };
+  if (inTauri || !import.meta.env.DEV) return start;
+  const hash = location.hash.slice(1);
+  if (hash === "scanning") return { ...start, screen: { kind: "scanning", mode: "used" } };
+  if (["report", "checks", "device"].includes(hash)) {
+    const { sampleReport } = await import("./dev/sampleReport");
+    return {
+      screen: { kind: "report", report: sampleReport },
+      page: hash === "report" ? "overview" : (hash as Page),
+    };
+  }
+  return start;
+}
+
+export default function App() {
+  const [screen, setScreen] = useState<Screen>({ kind: "start" });
+  const [page, setPage] = useState<Page>("overview");
+  const [theme, setTheme] = useState<Theme>(savedTheme);
+  const updater = useUpdater();
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
+
+  useEffect(() => {
+    initialState().then((s) => {
+      setScreen(s.screen);
+      setPage(s.page);
+    });
+  }, []);
+
+  async function scan(mode: Mode) {
+    setPage("overview");
+    setScreen({ kind: "scanning", mode });
+    try {
+      setScreen({ kind: "report", report: await runScan(mode) });
+    } catch (e) {
+      setScreen({ kind: "error", message: String(e) });
+    }
+  }
+
+  const hasReport = screen.kind === "report";
+  const title =
+    screen.kind === "report"
+      ? PAGES.find((p) => p.id === page)!.label
+      : screen.kind === "scanning"
+        ? "Scanning"
+        : "Welcome";
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark">
+            <LogoMark />
+          </span>
+          <span className="brand-name">TrueSpecyLap</span>
+        </div>
+        <nav>
+          {PAGES.map((p) => (
+            <button
+              key={p.id}
+              className={`nav-item ${hasReport && page === p.id ? "active" : ""}`}
+              disabled={!hasReport}
+              onClick={() => setPage(p.id)}
+            >
+              <p.icon />
+              {p.label}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          <div className="theme-toggle" role="radiogroup" aria-label="Theme">
+            <button
+              role="radio"
+              aria-checked={theme === "light"}
+              className={theme === "light" ? "on" : ""}
+              onClick={() => setTheme("light")}
+            >
+              <IconSun /> Light
+            </button>
+            <button
+              role="radio"
+              aria-checked={theme === "dark"}
+              className={theme === "dark" ? "on" : ""}
+              onClick={() => setTheme("dark")}
+            >
+              <IconMoon /> Dark
+            </button>
+          </div>
+          <span className="foot-line">
+            <IconShield /> Read-only · Private
+          </span>
+          <UpdateSettings u={updater} />
+        </div>
+      </aside>
+
+      <div className="main">
+        <header className="header">
+          <h1>{title}</h1>
+          {hasReport && (
+            <div className="header-actions no-print">
+              <button className="btn" onClick={() => printReport(theme)}>
+                <IconPrint /> Save as PDF
+              </button>
+              <button className="btn" onClick={() => setScreen({ kind: "start" })}>
+                <IconRefresh /> New scan
+              </button>
+            </div>
+          )}
+        </header>
+
+        <div className="no-print">
+          <UpdateBanner u={updater} />
+        </div>
+        <div className="content">
+          {screen.kind === "start" && <Welcome onScan={scan} />}
+          {screen.kind === "scanning" && <ScanProgress mode={screen.mode} />}
+          {screen.kind === "error" && (
+            <div className="card pad">
+              <h2 className="card-title">The scan could not finish</h2>
+              <p className="error-text">{screen.message}</p>
+              <button className="btn" onClick={() => setScreen({ kind: "start" })}>
+                Back
+              </button>
+            </div>
+          )}
+          {screen.kind === "report" && (
+            <>
+              <div className={`page ${page === "overview" ? "active" : ""}`}>
+                <Overview report={screen.report} onShowChecks={() => setPage("checks")} />
+              </div>
+              <div className={`page ${page === "checks" ? "active" : ""}`}>
+                <Checks report={screen.report} />
+              </div>
+              <div className={`page ${page === "device" ? "active" : ""}`}>
+                <Device report={screen.report} />
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ welcome
+
+function Welcome({ onScan }: { onScan: (mode: Mode) => void }) {
+  const [mode, setMode] = useState<Mode>("used");
+  return (
+    <div className="welcome">
+      <div className="card pad">
+        <h2 className="card-title">Check this laptop</h2>
+        <p className="muted">
+          Choose what you are checking. The scan reads hardware information and changes nothing.
+        </p>
+
+        <div className="choice" role="radiogroup" aria-label="Laptop type">
+          <ChoiceOption
+            selected={mode === "used"}
+            onClick={() => setMode("used")}
+            icon={<IconUsed />}
+            title="Used or refurbished"
+            text="Find wear, hidden faults and spec mismatches before you pay."
+          />
+          <ChoiceOption
+            selected={mode === "new"}
+            onClick={() => setMode("new")}
+            icon={<IconNew />}
+            title="New"
+            text="Confirm it is really new and working, within the return window."
+          />
+        </div>
+
+        <div className="welcome-actions">
+          <button className="btn primary" onClick={() => onScan(mode)}>
+            Start scan
+          </button>
+          <span className="muted small">Takes about 10 seconds</span>
+        </div>
+      </div>
+
+      <div className="card pad">
+        <h2 className="card-title">What is checked</h2>
+        <ul className="scope">
+          {[
+            ["System", "Model, serial, Windows"],
+            ["CPU", "Processor model and cores"],
+            ["GPU", "Graphics chip, memory, power limit"],
+            ["Memory", "Size, channels, speed"],
+            ["Storage", "Drive health and type"],
+            ["Battery", "Health and charge cycles"],
+            ["Display", "Resolution and refresh rate"],
+          ].map(([cat, text]) => {
+            const Icon = CATEGORY_ICON[cat];
+            return (
+              <li key={cat}>
+                <span className="scope-icon">{Icon && <Icon />}</span>
+                <span>
+                  <strong>{cat}</strong>
+                  <span className="muted"> · {text}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="muted small">Load tests and manual checks arrive in the next build.</p>
+      </div>
+    </div>
+  );
+}
+
+function ChoiceOption(props: {
+  selected: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  title: string;
+  text: string;
+}) {
+  return (
+    <button
+      role="radio"
+      aria-checked={props.selected}
+      className={`choice-option ${props.selected ? "selected" : ""}`}
+      onClick={props.onClick}
+    >
+      <span className="choice-icon">{props.icon}</span>
+      <span className="choice-text">
+        <strong>{props.title}</strong>
+        <span>{props.text}</span>
+      </span>
+      <span className="radio" aria-hidden />
+    </button>
+  );
+}
+
+// ------------------------------------------------------------------ scanning
+
+function ScanProgress({ mode }: { mode: Mode }) {
+  // The scan reports no progress yet, so steps advance on a timer and the
+  // last one stays active until the result arrives.
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, SCAN_STEPS.length - 1)), 1600);
+    return () => clearInterval(t);
+  }, []);
+  const pct = Math.round(((step + 0.5) / SCAN_STEPS.length) * 100);
+
+  return (
+    <div className="card pad scan-card">
+      <h2 className="card-title">
+        Scanning this laptop <span className="muted">({mode === "used" ? "used" : "new"} laptop check)</span>
+      </h2>
+      <div className="progress" aria-hidden>
+        <div className="progress-bar" style={{ width: `${pct}%` }} />
+      </div>
+      <ol className="steps">
+        {SCAN_STEPS.map((s, i) => (
+          <li key={s} className={i < step ? "done" : i === step ? "active" : ""}>
+            <span className="step-mark">{i < step ? <StatusGlyph status="pass" /> : <span className="ring" />}</span>
+            {s}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ overview
+
+function Overview({ report, onShowChecks }: { report: ScanReport; onShowChecks: () => void }) {
+  const { verdict, summary } = report;
+  const count = (s: Status[]) => report.checks.filter((c) => s.includes(c.status)).length;
+  const attention = report.checks.filter((c) => c.status === "fail" || c.status === "warning");
+
+  return (
+    <div className="overview">
+      <div className={`card verdict ${verdict.level}`}>
+        <span className="verdict-badge">
+          <StatusGlyph status={verdict.level} size={28} />
+        </span>
+        <div>
+          <div className="eyebrow">
+            {report.mode === "used" ? "Used laptop check" : "New laptop check"}
+          </div>
+          <h2 className="verdict-title">{verdict.headline}</h2>
+          {verdict.partial && (
+            <p className="muted small">
+              Provisional result. Load tests and manual checks are not part of this build yet.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="stats">
+        <Stat n={count(["pass"])} label="Passed" tone="pass" />
+        <Stat n={count(["warning"])} label="Warnings" tone="warning" />
+        <Stat n={count(["fail"])} label="Failed" tone="fail" />
+        <Stat n={count(["notTested", "notSupported"])} label="Not run" tone="neutral" />
+      </div>
+
+      <div className="two-col">
+        <div className="card">
+          <div className="card-head">
+            <h2 className="card-title">Needs attention</h2>
+            <button className="link" onClick={onShowChecks}>
+              All checks <IconArrow />
+            </button>
+          </div>
+          {attention.length === 0 ? (
+            <p className="empty">
+              <StatusGlyph status="pass" /> Nothing needs attention.
+            </p>
+          ) : (
+            <ul className="attention">
+              {attention.map((c) => (
+                <li key={c.id} className={c.status}>
+                  <StatusGlyph status={c.status} />
+                  <div>
+                    <div className="row-title">
+                      {c.title} <span className="row-value">{c.value}</span>
+                    </div>
+                    {c.recommendation && <div className="muted small">{c.recommendation}</div>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="card">
+          <div className="card-head">
+            <h2 className="card-title">Device</h2>
+          </div>
+          <dl className="kv">
+            <KV k="Laptop" v={summary.laptop} />
+            <KV k="Processor" v={summary.cpu} />
+            <KV k="Graphics" v={summary.gpu} />
+            <KV k="Memory" v={summary.ram} />
+            <KV k="Storage" v={summary.storage} />
+            <KV k="Windows" v={summary.os} />
+          </dl>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ n, label, tone }: { n: number; label: string; tone: string }) {
+  return (
+    <div className={`card stat ${tone}`}>
+      <span className="stat-n">{n}</span>
+      <span className="stat-l">{label}</span>
+    </div>
+  );
+}
+
+function KV({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="kv-row">
+      <dt>{k}</dt>
+      <dd>{v || "Unknown"}</dd>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ checks
+
+function Checks({ report }: { report: ScanReport }) {
+  const categories = [...new Set(report.checks.map((c) => c.category))];
+  return (
+    <div className="checks">
+      {categories.map((cat) => {
+        const Icon = CATEGORY_ICON[cat];
+        const items = report.checks.filter((c) => c.category === cat);
+        return (
+          <section key={cat} className="card group">
+            <div className="group-head">
+              <span className="group-icon">{Icon && <Icon />}</span>
+              <h2 className="card-title">{cat}</h2>
+              <span className="muted small">
+                {items.length} {items.length === 1 ? "check" : "checks"}
+              </span>
+            </div>
+            {items.map((c) => (
+              <CheckRow key={c.id} check={c} />
+            ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function CheckRow({ check }: { check: CheckResult }) {
+  return (
+    <div className={`check-row ${check.status}`}>
+      <div className="check-main">
+        <div className="row-title">{check.title}</div>
+        {check.detail && <p className="check-detail">{check.detail}</p>}
+        {check.recommendation && <p className="check-rec">{check.recommendation}</p>}
+        <p className="check-source">Source: {check.source}</p>
+      </div>
+      <div className="check-side">
+        <span className="row-value">{check.value}</span>
+        <span className={`chip ${check.status}`}>
+          <StatusGlyph status={check.status} size={14} />
+          {STATUS_LABEL[check.status]}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ device
+
+function Device({ report }: { report: ScanReport }) {
+  const { summary } = report;
+  const extra = report.checks.filter(
+    (c) => c.status === "info" && !["system", "cpu", "ram"].includes(c.id),
+  );
+  const system = report.checks.find((c) => c.id === "system");
+  return (
+    <div className="card">
+      <dl className="kv wide">
+        <KV k="Laptop" v={summary.laptop} />
+        <KV k="Processor" v={summary.cpu} />
+        <KV k="Graphics" v={summary.gpu} />
+        <KV k="Memory" v={summary.ram} />
+        <KV k="Storage" v={summary.storage} />
+        <KV k="Windows" v={summary.os} />
+        {extra.map((c) => (
+          <KV key={c.id} k={c.title} v={c.value} />
+        ))}
+      </dl>
+      {system?.detail && <p className="device-note muted small">{system.detail}</p>}
+    </div>
+  );
+}

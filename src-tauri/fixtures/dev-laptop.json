@@ -1,0 +1,82 @@
+{
+    "os":  {
+               "caption":  "Microsoft Windows 11 Home Single Language",
+               "build":  "26300",
+               "installDate":  "2025-07-11"
+           },
+    "system":  {
+                   "manufacturer":  "LENOVO",
+                   "model":  "82XV",
+                   "serial":  "REDACTED",
+                   "board":  "LNVNB161216"
+               },
+    "cpu":  {
+                "name":  "12th Gen Intel(R) Core(TM) i5-12450H",
+                "cores":  8,
+                "threads":  12,
+                "maxClockMHz":  2000
+            },
+    "ram":  [
+                {
+                    "manufacturer":  "SK Hynix",
+                    "partNumber":  "HMCG66AGBSA092N",
+                    "capacityBytes":  8589934592,
+                    "ratedMTs":  5600,
+                    "runningMTs":  4800,
+                    "slot":  "Controller0-ChannelA-DIMM0"
+                },
+                {
+                    "manufacturer":  "SK Hynix",
+                    "partNumber":  "HMCG66AGBSA092N",
+                    "capacityBytes":  8589934592,
+                    "ratedMTs":  5600,
+                    "runningMTs":  4800,
+                    "slot":  "Controller1-ChannelA-DIMM0"
+                }
+            ],
+    "gpus":  [
+                 {
+                     "name":  "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+                     "driverVersion":  "32.0.16.2124",
+                     "wmiVramBytes":  4293918720,
+                     "registryVramBytes":  6442450944,
+                     "horizontalRes":  null,
+                     "verticalRes":  null,
+                     "refreshHz":  null
+                 },
+                 {
+                     "name":  "Intel(R) UHD Graphics",
+                     "driverVersion":  "32.0.101.6733",
+                     "wmiVramBytes":  2147479552,
+                     "registryVramBytes":  null,
+                     "horizontalRes":  1920,
+                     "verticalRes":  1080,
+                     "refreshHz":  120
+                 }
+             ],
+    "nvidia":  {
+                   "name":  "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+                   "memoryMiB":  6144,
+                   "temperatureC":  44.91,
+                   "driverVersion":  "621.24",
+                   "powerLimitW":  null,
+                   "defaultPowerW":  60,
+                   "maxPowerW":  95
+               },
+    "disks":  {
+                  "name":  "SAMSUNG MZAL4512HBLU-00BL2",
+                  "mediaType":  "SSD",
+                  "busType":  "NVMe",
+                  "health":  "Healthy",
+                  "sizeBytes":  512110190592
+              },
+    "battery":  {
+                    "designMWh":  60000,
+                    "fullMWh":  47780,
+                    "cycles":  408,
+                    "chemistry":  "LiP"
+                },
+    "power":  {
+                  "onAc":  false
+              }
+}

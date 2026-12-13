@@ -39,7 +39,7 @@ export function CpuTest(props: {
   // Dev-only: #tests-run starts a simulated run for designing the screen.
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (!inTauri && import.meta.env.DEV && location.hash === "#tests-run" && !autoStarted.current) {
+    if (!inTauri && import.meta.env.DEV && (location.hash === "#tests-run" || location.hash === "#tests-all") && !autoStarted.current) {
       autoStarted.current = true;
       start();
     }

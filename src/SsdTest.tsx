@@ -37,7 +37,7 @@ export function SsdTest(props: {
   // Dev-only: #tests-ssd-run starts a simulated run for designing the screen.
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (!inTauri && import.meta.env.DEV && location.hash.startsWith("#tests-ssd-run") && !autoStarted.current) {
+    if (!inTauri && import.meta.env.DEV && (location.hash.startsWith("#tests-ssd-run") || location.hash === "#tests-all") && !autoStarted.current) {
       autoStarted.current = true;
       start();
     }

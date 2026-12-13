@@ -100,6 +100,11 @@ If you want every sensor reading, use the expert tools. If you want to know whet
 | 💾 | **SSD speed** (~15 s) | Real read, write and random-read speeds, judged for that type of drive |
 | ✋ | **Hands-on checks** | Dead pixels, every keyboard key, speakers, microphone, camera and USB ports |
 
+<div align="center">
+<img src="docs/screenshots/tests-dark.png" width="820" alt="TrueSpecyLap CPU and GPU load tests with live charts and a pass result" />
+<br /><sub>Live charts while the tests run, then a plain verdict.</sub>
+</div>
+
 ### Used or new: different rules
 
 - **Used laptop mode** expects some wear and looks for real problems.

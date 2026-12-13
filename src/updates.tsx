@@ -7,6 +7,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { version as PACKAGE_VERSION } from "../package.json";
 
 export const RELEASES_URL = "https://github.com/divyanshurai27/TrueSpecyLap/releases/latest";
 const AUTO_KEY = "truespecylap.autoUpdate";
@@ -216,7 +217,7 @@ export function UpdateSettings({ u }: { u: Updater }) {
         {u.state.kind === "checking" ? "Checking…" : "Check for updates"}
       </button>
       <span className="foot-version">
-        Version {u.version || "0.1.0"}
+        Version {u.version || PACKAGE_VERSION}
         {u.installKind === "portable" ? " · portable" : ""}
       </span>
     </div>

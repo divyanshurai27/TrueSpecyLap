@@ -6,8 +6,10 @@
 
 ### Know what you're buying.
 
-A free, open-source health check for Windows laptops.<br />
-Run it before you buy a laptop, or right after you get one, and get a clear verdict in plain words, not a wall of numbers.
+**Don't take the seller's word for it.** TrueSpecyLap checks a Windows laptop in a few minutes<br />
+and tells you, in plain words, whether to **buy it, bargain, or walk away**.
+
+Free · open source · no install needed · nothing leaves the laptop
 
 [![Latest release](https://img.shields.io/github/v/release/divyanshurai27/TrueSpecyLap?label=latest&color=1f5fd1)](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest)
 [![Installer downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdivyanshurai27%2FTrueSpecyLap%2Fbadges%2Finstaller.json)](https://github.com/divyanshurai27/TrueSpecyLap/releases)
@@ -24,17 +26,58 @@ Run it before you buy a laptop, or right after you get one, and get a clear verd
 
 </div>
 
-## Why TrueSpecyLap?
+## Who it's for
 
-When you buy a laptop, especially a second-hand one, you usually have only the seller's word. Is the graphics card really the one in the listing? How worn is the battery? Is the SSD healthy?
+| | You are… | TrueSpecyLap helps you… |
+| --- | --- | --- |
+| 🛒 | **Buying a used or refurbished laptop** from a shop, a marketplace or a friend | Check it on the spot, before you pay. Copy one file onto the laptop and run it. |
+| 📦 | **Unboxing a new laptop** | Confirm it really is new, matches what you paid for, and works, while you can still return it. |
+| 🎮 | **A gamer or creator** | See the real graphics card, its power limit and memory, and whether it throttles under load. |
+| 💸 | **Selling your laptop** | Show the buyer a health report instead of asking them to trust you. |
 
-Tools that answer these questions exist, but they show raw numbers that only experts can read. **TrueSpecyLap reads the hardware for you and tells you what it means**, with a simple verdict:
+## Problems it catches
 
-| Verdict | Meaning |
+These are the tricks and hidden faults that cost buyers money:
+
+- 🎭 **The wrong graphics card or memory.** The listing says one GPU, the laptop has another, or Windows shows a misleading 4 GB of video memory.
+- 🔋 **A worn-out battery.** "Battery is fine" when it holds 60% of its original charge.
+- 📦 **A "new" laptop that isn't.** Hundreds of charge cycles on a sealed-box laptop mean it was used or returned.
+- 🔥 **Overheating and throttling.** Dust or dried thermal paste make a fast processor slow down after a minute of work.
+- 🐢 **A slow or failing drive.** A hard disk sold as an SSD, a drive with health warnings, or speeds far below what it should do.
+- 🧠 **Half-speed memory.** One RAM stick instead of two (single channel), or memory running below its rated speed.
+- 🖥️ **Dead pixels, dead keys, dead ports.** The faults you only notice at home: guided checks for the screen, every key, speakers, mic, camera and USB ports.
+
+## Clear verdict, not a wall of numbers
+
+| Verdict | What to do |
 | --- | --- |
-| ✅ **Looks healthy** | OK to buy |
-| ⚠️ **Some issues** | Negotiate the price, and here is why |
-| ❌ **Problems found** | Avoid, or buy only at a big discount |
+| ✅ **Looks healthy** | OK to buy. |
+| ⚠️ **Some issues** | Negotiate the price. The report says exactly why. |
+| ❌ **Problems found** | Walk away, or buy only at a big discount. |
+
+Every result explains what it means and what to do about it. Save the whole report as a PDF to show the seller.
+
+## How it's different
+
+Excellent hardware tools already exist, but they are made for experts: dozens of sensors and raw numbers, several separate programs, and no answer to the one question a buyer has. TrueSpecyLap is made for that question.
+
+| | Expert hardware tools | TrueSpecyLap |
+| --- | --- | --- |
+| Tells you **buy, bargain or avoid** | ❌ You interpret the numbers | ✅ A verdict with reasons |
+| Rules for **used vs new** laptops | ❌ | ✅ Different expectations for each |
+| Scan, load tests, SSD test and hands-on checks | Several separate apps | ✅ One app |
+| Runs on someone else's laptop | Often needs installing or admin rights | ✅ One portable file, no admin, nothing installed |
+| Safe to run on a laptop you don't own | You set the limits and watch the temperatures | ✅ Tests are short, need the charger and stop by themselves |
+| Report to show the seller | ❌ | ✅ PDF |
+
+If you want every sensor reading, use the expert tools. If you want to know whether to hand over your money, use TrueSpecyLap.
+
+## How it works
+
+1. **Run it.** On a laptop you're checking, run the portable file. Nothing is installed.
+2. **Scan** (about 2 seconds). Choose **Used** or **New**, then press **Start scan**.
+3. **Test** (about 3 minutes). CPU, GPU and SSD tests, then the quick hands-on checks.
+4. **Decide.** Read the verdict, and save the PDF if you're negotiating.
 
 ## What it checks
 
@@ -109,6 +152,10 @@ Have an idea? [Open an issue](https://github.com/divyanshurai27/TrueSpecyLap/iss
 ## FAQ
 
 **Can it harm my laptop?** No. The scan only reads hardware information. The load tests work the laptop about as hard as a game or a video export, for one minute, and stop by themselves if it gets too hot. The SSD test writes a single 1 GB temporary file that Windows deletes afterwards.
+
+**Do I need the internet?** No. Everything runs on the laptop. The internet is only used to check for updates.
+
+**Does it work on AMD laptops?** It is built for Intel and AMD processors and for NVIDIA, AMD and Intel graphics, using standard Windows sources. A few readings, such as GPU temperature, appear only when the graphics driver shares them. We have tested most on Intel + NVIDIA so far: [send us your report](https://github.com/divyanshurai27/TrueSpecyLap/issues) if anything looks wrong on yours.
 
 **Why does my laptop say "Not supported" for some checks?** Some laptops don't share every detail with Windows (for example, battery cycle counts). TrueSpecyLap never counts missing data against a laptop.
 

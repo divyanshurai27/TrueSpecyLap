@@ -48,6 +48,15 @@ Tools that answer these questions exist, but they show raw numbers that only exp
 | 🖥️ | **Display** | Resolution and refresh rate |
 | 🏷️ | **System** | Laptop model and serial number for a warranty lookup |
 
+### Tests you run
+
+| | Test | What you learn |
+| --- | --- | --- |
+| ⚙️ | **CPU load** (1 min) | Does the processor keep its speed under full load, or overheat and throttle? |
+| 🎮 | **GPU load** (1 min) | How hot the graphics card gets at full load, and whether it holds its clock speed |
+| 💾 | **SSD speed** (~15 s) | Real read, write and random-read speeds, judged for that type of drive |
+| ✋ | **Hands-on checks** | Dead pixels, every keyboard key, speakers, microphone, camera and USB ports |
+
 ### Used or new: different rules
 
 - **Used laptop mode** expects some wear and looks for real problems.
@@ -76,7 +85,8 @@ TrueSpecyLap is built so that running it can't harm the laptop or its owner's da
 - 🔒 **Read-only.** The scan only reads information. It changes nothing.
 - 📵 **Nothing uploaded.** Scan results never leave the laptop. The only network request is the update check, which you can turn off.
 - 🧰 **No drivers, no admin rights, no overclocking.** Nothing is installed deep in Windows.
-- 🧯 **Short, guarded tests** (coming soon). Load tests stop by themselves on high temperature, low battery or an unplugged charger.
+- 🧯 **Short, guarded tests.** Load tests last a minute, need the charger, and stop by themselves on high temperature, low battery or an unplugged charger.
+- 🎙️ **Camera and microphone stay private.** They run only while their check is open. Nothing is recorded or saved.
 - 🧹 **Leaves nothing behind.** No services, startup entries or registry changes.
 
 ## Roadmap
@@ -85,9 +95,10 @@ TrueSpecyLap is built so that running it can't harm the laptop or its owner's da
 - [x] Used and New modes with a clear verdict
 - [x] PDF report, light and dark mode
 - [x] Signed auto-updates
-- [ ] **CPU and GPU stress tests**: catch overheating and throttling
-- [ ] **SSD speed test**
-- [ ] **Hands-on tests**: dead pixels, every keyboard key, speakers, mic, camera, USB ports
+- [x] **CPU and GPU load tests**: catch overheating and throttling
+- [x] **SSD speed test**
+- [x] **Hands-on tests**: dead pixels, every keyboard key, speakers, mic, camera, USB ports
+- [ ] **Battery drain test**: how long the battery really lasts
 - [ ] **Gamer checks**: is the game running on the right GPU? Is your 144 Hz screen really set to 144 Hz?
 - [ ] **Health history**: track battery and SSD wear month by month
 - [ ] **Resale certificate**: a shareable health report with a QR code when you sell your laptop
@@ -97,7 +108,7 @@ Have an idea? [Open an issue](https://github.com/divyanshurai27/TrueSpecyLap/iss
 
 ## FAQ
 
-**Can it harm my laptop?** No. The current version only reads hardware information. Future load tests will be short and stop automatically if anything gets too hot.
+**Can it harm my laptop?** No. The scan only reads hardware information. The load tests work the laptop about as hard as a game or a video export, for one minute, and stop by themselves if it gets too hot. The SSD test writes a single 1 GB temporary file that Windows deletes afterwards.
 
 **Why does my laptop say "Not supported" for some checks?** Some laptops don't share every detail with Windows (for example, battery cycle counts). TrueSpecyLap never counts missing data against a laptop.
 

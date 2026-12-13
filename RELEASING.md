@@ -26,8 +26,8 @@ Every update is signed. The app only installs a file signed with the TrueSpecyLa
    git push origin main --tags
    ```
 3. GitHub Actions runs the tests and builds a **draft** release with:
-   - `TrueSpecyLap_0.2.0_x64-setup.exe`: installer (no admin needed)
-   - `TrueSpecyLap_0.2.0_portable.exe`: portable exe
+   - `TrueSpecyLap-setup.exe` and `TrueSpecyLap-portable.exe`: stable names used by the README download links
+   - `TrueSpecyLap_0.2.0_x64-setup.exe`: the versioned installer the updater installs
    - `latest.json` and `.sig`: what the updater reads
 4. Open the draft on GitHub, write what changed under "What's new" (the first line is shown in the update banner), and press **Publish release**.
 

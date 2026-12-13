@@ -48,20 +48,22 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: TrueSpecyLap ${{ github.ref_name }}
           releaseBody: |
-            ## What's new
-            - (write the changes here before publishing)
+            Know what you are buying. (Replace this with the release notes before publishing; the first line is shown in the in-app update banner.)
 
-            **Installer**: `TrueSpecyLap_*_x64-setup.exe` (updates itself).
-            **Portable**: `TrueSpecyLap_*_portable.exe` (no install; for checking a laptop you are buying).
+            **Your own laptop:** `TrueSpecyLap-setup.exe` (installs without admin, updates itself)
+            **Checking a laptop before you buy it:** `TrueSpecyLap-portable.exe` (single file, nothing installed)
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
 
-      - name: Upload the portable exe
+      # Stable names, so README links like releases/latest/download/TrueSpecyLap-setup.exe
+      # always point at the newest version. The versioned installer stays for the updater.
+      - name: Upload installer and portable exe with stable names
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $name = "TrueSpecyLap_$("${{ github.ref_name }}".TrimStart('v'))_portable.exe"
-          Copy-Item src-tauri/target/release/truespecylap.exe $name
-          gh release upload "${{ github.ref_name }}" $name --clobber
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Copy-Item $setup.FullName TrueSpecyLap-setup.exe
+          Copy-Item src-tauri/target/release/truespecylap.exe TrueSpecyLap-portable.exe
+          gh release upload "${{ github.ref_name }}" TrueSpecyLap-setup.exe TrueSpecyLap-portable.exe --clobber

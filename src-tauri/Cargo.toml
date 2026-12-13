@@ -1,6 +1,6 @@
 [package]
 name = "truespecylap"
-version = "0.1.0"
+version = "0.1.1"
 description = "Open-source laptop health and performance check"
 authors = ["TrueSpecyLap contributors"]
 license = "MIT"

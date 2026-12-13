@@ -19,19 +19,20 @@ Every update is signed. The app only installs a file signed with the TrueSpecyLa
    - `package.json` → `"version"`
    - `src-tauri/tauri.conf.json` → `"version"`
    - `src-tauri/Cargo.toml` → `version`
-2. Commit, then tag and push:
+2. Write the notes for this version in `RELEASE_NOTES.md`. The first line is shown in the in-app update banner, so make it a short sentence (not a heading).
+3. Commit, then tag and push:
    ```sh
    git commit -am "Release 0.2.0"
    git tag v0.2.0
    git push origin main --tags
    ```
-3. GitHub Actions runs the tests and builds a **draft** release with:
+4. GitHub Actions runs the tests and builds a **draft** release with:
    - `TrueSpecyLap-setup.exe` and `TrueSpecyLap-portable.exe`: stable names used by the README download links
    - `TrueSpecyLap_0.2.0_x64-setup.exe`: the versioned installer the updater installs
    - `latest.json` and `.sig`: what the updater reads
-4. Open the draft on GitHub, write what changed under "What's new" (the first line is shown in the update banner), and press **Publish release**.
+5. Open the draft on GitHub, check it, and press **Publish release**. Edit the notes in `RELEASE_NOTES.md`, not on GitHub: the in-app banner reads the copy made at build time.
 
-Users get the update only after step 4. To stop a bad release, delete it or mark it as a pre-release; the updater only reads the latest published release.
+Users get the update only after step 5. To stop a bad release, delete it or mark it as a pre-release; the updater only reads the latest published release.
 
 ## How it works
 

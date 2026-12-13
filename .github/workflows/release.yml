@@ -34,6 +34,19 @@ jobs:
 
       - run: npm ci
 
+      # Release notes live in RELEASE_NOTES.md so the GitHub release and latest.json
+      # (shown in the in-app update banner) always carry the same text.
+      - name: Read release notes
+        id: notes
+        shell: bash
+        run: |
+          {
+            echo "body<<NOTES_EOF"
+            cat RELEASE_NOTES.md
+            echo
+            echo "NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Test
         working-directory: src-tauri
         run: cargo test
@@ -47,11 +60,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: TrueSpecyLap ${{ github.ref_name }}
-          releaseBody: |
-            Know what you are buying. (Replace this with the release notes before publishing; the first line is shown in the in-app update banner.)
-
-            **Your own laptop:** `TrueSpecyLap-setup.exe` (installs without admin, updates itself)
-            **Checking a laptop before you buy it:** `TrueSpecyLap-portable.exe` (single file, nothing installed)
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true

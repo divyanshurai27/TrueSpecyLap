@@ -440,3 +440,10 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 
 .usb-events { list-style: none; padding: 12px 14px; margin: 0 0 8px; border-radius: 8px; background: var(--bg); min-height: 48px; display: grid; gap: 6px; }
 .usb-events li { display: flex; align-items: center; gap: 8px; }
+
+/* ------------------------------------------------------------ background check */
+.background-notice { align-items: flex-start; }
+.background-notice > div { flex: 1; }
+.busy-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.busy-list li { font-size: 13px; }
+.notice-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }

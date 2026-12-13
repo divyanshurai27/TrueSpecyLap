@@ -1,3 +1,4 @@
+mod background;
 mod collect;
 mod cputest;
 mod evaluate;
@@ -236,6 +237,15 @@ async fn run_ssd_test(app: AppHandle) -> Result<SsdTestOutcome, String> {
     Ok(SsdTestOutcome { check, speeds, report })
 }
 
+/// Before a load test: is another program already keeping the CPU, GPU or disk busy?
+#[tauri::command]
+async fn background_activity(kind: background::TestKind) -> Result<background::Activity, String> {
+    tauri::async_runtime::spawn_blocking(background::measure)
+        .await
+        .map_err(|e| e.to_string())?
+        .map(|a| background::judge(a, kind))
+}
+
 /// Records a hands-on check ("ok", "problem" or "missing") in the report.
 #[tauri::command]
 fn apply_manual(id: String, outcome: String, note: String, state: State<'_, AppState>) -> Result<ScanReport, String> {
@@ -367,6 +377,7 @@ pub fn run() {
             run_ssd_test,
             stop_ssd_test,
             apply_manual,
+            background_activity,
             drive_letters
         ])
         .run(tauri::generate_context!())

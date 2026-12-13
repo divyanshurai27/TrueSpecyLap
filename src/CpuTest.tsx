@@ -5,6 +5,7 @@ import type { CheckResult, CpuSample, CpuTestOutcome, PowerStatus, ScanReport } 
 import { CheckRow } from "./CheckRow";
 import { LineChart } from "./LineChart";
 import { IconCpu, IconPlay, IconPlug, IconStop } from "./icons";
+import { useBackgroundCheck } from "./BackgroundCheck";
 
 const DURATION = 60;
 const inTauri = "__TAURI_INTERNALS__" in window;
@@ -44,7 +45,10 @@ export function CpuTest(props: {
     }
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function start() {
+  const bg = useBackgroundCheck("cpu");
+
+  async function start(skipCheck = false) {
+    if (!skipCheck && !(await bg.clear())) return;
     setSamples([]);
     setRun({ kind: "running" });
     if (!inTauri) setBaseMhz((b) => b ?? 2000);
@@ -86,11 +90,11 @@ export function CpuTest(props: {
         ) : (
           <button
             className="btn primary"
-            onClick={start}
-            disabled={needsCharger || props.busy}
+            onClick={() => start()}
+            disabled={needsCharger || props.busy || bg.checking}
             title={props.busy ? "Wait for the other test to finish" : undefined}
           >
-            <IconPlay /> {run.kind === "idle" ? "Start test" : "Run again"}
+            <IconPlay /> {bg.checking ? "Checking…" : run.kind === "idle" ? "Start test" : "Run again"}
           </button>
         )}
       </div>
@@ -104,6 +108,7 @@ export function CpuTest(props: {
           </span>
         </div>
       )}
+      {bg.notice(start)}
       {run.kind === "error" && <div className="notice fail">{run.message}</div>}
 
       {run.kind === "idle" && samples.length === 0 ? (

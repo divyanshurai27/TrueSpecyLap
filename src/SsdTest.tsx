@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { CheckResult, ScanReport, SsdProgress, SsdTestOutcome } from "./types";
 import { CheckRow } from "./CheckRow";
 import { IconDisk, IconPlay, IconStop } from "./icons";
+import { useBackgroundCheck } from "./BackgroundCheck";
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
@@ -36,13 +37,16 @@ export function SsdTest(props: {
   // Dev-only: #tests-ssd-run starts a simulated run for designing the screen.
   const autoStarted = useRef(false);
   useEffect(() => {
-    if (!inTauri && import.meta.env.DEV && location.hash === "#tests-ssd-run" && !autoStarted.current) {
+    if (!inTauri && import.meta.env.DEV && location.hash.startsWith("#tests-ssd-run") && !autoStarted.current) {
       autoStarted.current = true;
       start();
     }
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function start() {
+  const bg = useBackgroundCheck("ssd");
+
+  async function start(skipCheck = false) {
+    if (!skipCheck && !(await bg.clear())) return;
     setSpeeds({});
     setCurrent(null);
     setRun({ kind: "running" });
@@ -93,15 +97,16 @@ export function SsdTest(props: {
         ) : (
           <button
             className="btn primary"
-            onClick={start}
-            disabled={props.busy}
+            onClick={() => start()}
+            disabled={props.busy || bg.checking}
             title={props.busy ? "Wait for the other test to finish" : undefined}
           >
-            <IconPlay /> {run.kind === "idle" ? "Start test" : "Run again"}
+            <IconPlay /> {bg.checking ? "Checking…" : run.kind === "idle" ? "Start test" : "Run again"}
           </button>
         )}
       </div>
 
+      {bg.notice(start)}
       {run.kind === "error" && <div className="notice fail">{run.message}</div>}
 
       {run.kind === "idle" ? (

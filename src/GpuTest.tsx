@@ -6,6 +6,7 @@ import { CheckRow } from "./CheckRow";
 import { LineChart } from "./LineChart";
 import { usePowerStatus } from "./CpuTest";
 import { IconGpu, IconPlay, IconPlug, IconStop } from "./icons";
+import { useBackgroundCheck } from "./BackgroundCheck";
 
 const DURATION = 60;
 /** Matches HOT_C in src-tauri/src/gputest.rs. */
@@ -43,7 +44,10 @@ export function GpuTest(props: {
     }
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function start() {
+  const bg = useBackgroundCheck("gpu");
+
+  async function start(skipCheck = false) {
+    if (!skipCheck && !(await bg.clear())) return;
     setSamples([]);
     setRun({ kind: "running" });
     const add = (s: GpuSample) => setSamples((prev) => [...prev, s]);
@@ -82,11 +86,11 @@ export function GpuTest(props: {
         ) : (
           <button
             className="btn primary"
-            onClick={start}
-            disabled={needsCharger || props.busy}
+            onClick={() => start()}
+            disabled={needsCharger || props.busy || bg.checking}
             title={props.busy ? "Wait for the other test to finish" : undefined}
           >
-            <IconPlay /> {run.kind === "idle" ? "Start test" : "Run again"}
+            <IconPlay /> {bg.checking ? "Checking…" : run.kind === "idle" ? "Start test" : "Run again"}
           </button>
         )}
       </div>
@@ -100,6 +104,7 @@ export function GpuTest(props: {
           </span>
         </div>
       )}
+      {bg.notice(start)}
       {run.kind === "error" && <div className="notice fail">{run.message}</div>}
 
       {run.kind === "idle" && samples.length === 0 ? (

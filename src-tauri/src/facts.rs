@@ -99,6 +99,8 @@ pub struct Disk {
     pub bus_type: Option<String>,
     pub health: Option<String>,
     pub size_bytes: Option<u64>,
+    /// Holds Windows (drive C:).
+    pub is_system: Option<bool>,
 }
 
 #[derive(Debug, Default, Deserialize)]

@@ -99,6 +99,8 @@ $facts.nvidia = Try-Get {
 }
 
 $facts.disks = Try-Get {
+    # Which physical disk holds Windows (C:), so the SSD speed test knows what it measures.
+    $sysDisk = try { [string](Get-Partition -DriveLetter $env:SystemDrive.TrimEnd(':') -ErrorAction Stop).DiskNumber } catch { '' }
     @(Get-PhysicalDisk | ForEach-Object {
         [ordered]@{
             name      = $_.FriendlyName
@@ -106,6 +108,7 @@ $facts.disks = Try-Get {
             busType   = [string]$_.BusType
             health    = [string]$_.HealthStatus
             sizeBytes = [int64]$_.Size
+            isSystem  = ($sysDisk -ne '' -and [string]$_.DeviceId -eq $sysDisk)
         }
     })
 }

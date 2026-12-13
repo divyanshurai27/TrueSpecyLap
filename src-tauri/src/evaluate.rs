@@ -492,6 +492,8 @@ fn not_tested_yet() -> Vec<CheckResult> {
             "Open Tests and run the CPU test. It takes one minute with the charger in."
         } else if id == "test-gpu" {
             "Open Tests and run the GPU test. It takes one minute with the charger in."
+        } else if id == "test-ssd" {
+            "Open Tests and run the SSD speed test. It takes about 15 seconds."
         } else {
             "This test is planned for the next TrueSpecyLap build."
         };

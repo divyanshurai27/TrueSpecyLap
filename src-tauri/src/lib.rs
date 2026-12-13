@@ -5,6 +5,7 @@ mod facts;
 mod gpusensors;
 mod gputest;
 mod model;
+mod ssdtest;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -18,6 +19,8 @@ use tauri::{AppHandle, Emitter, Listener, Manager, State};
 struct AppState {
     report: Mutex<Option<ScanReport>>,
     base_mhz: Mutex<Option<u32>>,
+    system_disk: Mutex<ssdtest::SystemDisk>,
+    ssd_stop: Arc<AtomicBool>,
     test_running: AtomicBool,
     stop: Arc<AtomicBool>,
     gpu_stop: Arc<AtomicBool>,
@@ -31,15 +34,28 @@ const GPU_WINDOW: &str = "gpu-load";
 /// Runs the read-only hardware scan and returns checks plus a verdict.
 #[tauri::command]
 async fn run_scan(mode: Mode, state: State<'_, AppState>) -> Result<ScanReport, String> {
-    let (report, base) = tauri::async_runtime::spawn_blocking(move || {
+    let (report, base, disk) = tauri::async_runtime::spawn_blocking(move || {
         let facts = collect::collect()?;
         let base = facts.cpu.as_ref().and_then(|c| c.max_clock_mhz);
-        Ok::<_, String>((evaluate::evaluate(&facts, mode), base))
+        // The drive Windows is on; with a single drive, that one.
+        let disk = facts
+            .disks
+            .iter()
+            .find(|d| d.is_system == Some(true))
+            .or(if facts.disks.len() == 1 { facts.disks.first() } else { None })
+            .map(|d| ssdtest::SystemDisk {
+                name: d.name.clone().unwrap_or_default(),
+                bus: d.bus_type.clone().unwrap_or_default(),
+                media: d.media_type.clone().unwrap_or_default(),
+            })
+            .unwrap_or_default();
+        Ok::<_, String>((evaluate::evaluate(&facts, mode), base, disk))
     })
     .await
     .map_err(|e| format!("The scan stopped unexpectedly: {e}"))??;
     *state.report.lock().unwrap() = Some(report.clone());
     *state.base_mhz.lock().unwrap() = base;
+    *state.system_disk.lock().unwrap() = disk;
     Ok(report)
 }
 
@@ -182,6 +198,48 @@ async fn gpu_test_inner(app: &AppHandle, dark: bool) -> Result<GpuTestOutcome, S
     Ok(GpuTestOutcome { check, stop_reason, report })
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SsdTestOutcome {
+    check: CheckResult,
+    speeds: Option<ssdtest::Speeds>,
+    report: Option<ScanReport>,
+}
+
+/// Runs the SSD speed test on a temporary file. Progress arrives as "ssd-test-progress".
+#[tauri::command]
+async fn run_ssd_test(app: AppHandle) -> Result<SsdTestOutcome, String> {
+    let state = app.state::<AppState>();
+    if state.test_running.swap(true, Ordering::SeqCst) {
+        return Err("A test is already running.".into());
+    }
+    let stop = state.ssd_stop.clone();
+    stop.store(false, Ordering::SeqCst);
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        ssdtest::run(stop, |p| {
+            let _ = emitter.emit("ssd-test-progress", p);
+        })
+    })
+    .await
+    .map_err(|e| format!("The test stopped unexpectedly: {e}"));
+    state.test_running.store(false, Ordering::SeqCst);
+    let speeds = result??;
+
+    let disk = state.system_disk.lock().unwrap().clone();
+    let check = ssdtest::evaluate(speeds, &disk);
+    let report = state.report.lock().unwrap().as_mut().map(|r| {
+        evaluate::apply_check(r, check.clone());
+        r.clone()
+    });
+    Ok(SsdTestOutcome { check, speeds, report })
+}
+
+#[tauri::command]
+fn stop_ssd_test(state: State<'_, AppState>) {
+    state.ssd_stop.store(true, Ordering::SeqCst);
+}
+
 #[tauri::command]
 fn stop_gpu_test(state: State<'_, AppState>) {
     state.gpu_stop.store(true, Ordering::SeqCst);
@@ -259,6 +317,7 @@ pub fn run() {
                 state.gpu_stop.store(true, Ordering::SeqCst);
                 if window.label() != GPU_WINDOW {
                     state.stop.store(true, Ordering::SeqCst);
+                    state.ssd_stop.store(true, Ordering::SeqCst);
                     if let Some(w) = window.app_handle().get_webview_window(GPU_WINDOW) {
                         let _ = w.close();
                     }
@@ -274,7 +333,9 @@ pub fn run() {
             stop_cpu_test,
             run_gpu_test,
             stop_gpu_test,
-            gpu_load_failed
+            gpu_load_failed,
+            run_ssd_test,
+            stop_ssd_test
         ])
         .run(tauri::generate_context!())
         .expect("error while running TrueSpecyLap");

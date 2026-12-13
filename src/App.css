@@ -377,3 +377,9 @@ nav { display: flex; flex-direction: column; gap: 2px; }
   animation: load-bar 0.9s ease-in-out infinite alternate; transform-origin: bottom;
 }
 @keyframes load-bar { from { transform: scaleY(0.25); opacity: 0.5; } to { transform: scaleY(1); opacity: 1; } }
+.metrics.speeds { grid-template-columns: repeat(3, 1fr); }
+.metric.speed { padding: 12px 14px; border: 1px solid var(--border-soft); border-radius: 8px; transition: border-color 0.2s; }
+.metric.speed .metric-v { font-size: 22px; }
+.metric.speed.active { border-color: var(--brand); }
+.metric.speed.active .metric-v { color: var(--brand); }
+.faint { color: var(--faint); }

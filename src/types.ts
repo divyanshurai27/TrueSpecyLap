@@ -88,3 +88,26 @@ export interface GpuTestOutcome {
   stopReason: string | null;
   report: ScanReport | null;
 }
+
+// SSD speed test (src-tauri/src/ssdtest.rs)
+
+export interface SsdProgress {
+  phase: "write" | "read" | "random";
+  done: number;
+  mbps: number;
+}
+
+export interface SsdSpeeds {
+  seqWrite: number;
+  seqRead: number;
+  randomRead: number;
+  randomIops: number;
+  freeBytes: number;
+  totalBytes: number;
+}
+
+export interface SsdTestOutcome {
+  check: CheckResult;
+  speeds: SsdSpeeds | null;
+  report: ScanReport | null;
+}

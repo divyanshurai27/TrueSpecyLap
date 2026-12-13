@@ -4,6 +4,7 @@ import type { Mode, ScanReport, Status } from "./types";
 import { CheckRow } from "./CheckRow";
 import { CpuTest } from "./CpuTest";
 import { GpuTest } from "./GpuTest";
+import { SsdTest } from "./SsdTest";
 import {
   CATEGORY_ICON,
   IconArrow,
@@ -81,7 +82,7 @@ async function initialState(): Promise<{ screen: Screen; page: Page }> {
   if (inTauri || !import.meta.env.DEV) return start;
   const hash = location.hash.slice(1);
   if (hash === "scanning") return { ...start, screen: { kind: "scanning", mode: "used" } };
-  if (["report", "checks", "tests", "tests-run", "tests-gpu-run", "device"].includes(hash)) {
+  if (["report", "checks", "tests", "tests-run", "tests-gpu-run", "tests-ssd-run", "device"].includes(hash)) {
     const { sampleReport } = await import("./dev/sampleReport");
     return {
       screen: { kind: "report", report: sampleReport },
@@ -95,9 +96,11 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ kind: "start" });
   const [page, setPage] = useState<Page>("overview");
   const [theme, setTheme] = useState<Theme>(savedTheme);
-  const [cpuRunning, setCpuRunning] = useState(false);
-  const [gpuRunning, setGpuRunning] = useState(false);
-  const testRunning = cpuRunning || gpuRunning;
+  // One test at a time: each card is disabled while another one runs.
+  const [runningTest, setRunningTest] = useState<"cpu" | "gpu" | "ssd" | null>(null);
+  const testRunning = runningTest !== null;
+  const track = (id: "cpu" | "gpu" | "ssd") => (running: boolean) =>
+    setRunningTest((cur) => (running ? id : cur === id ? null : cur));
   const [baseMhz, setBaseMhz] = useState<number | null>(null);
   const updater = useUpdater();
 
@@ -227,15 +230,20 @@ export default function App() {
                 <div className="tests">
                   <CpuTest
                     baseMhz={baseMhz}
-                    busy={gpuRunning}
+                    busy={testRunning && runningTest !== "cpu"}
                     onReport={(report) => setScreen({ kind: "report", report })}
-                    onRunningChange={setCpuRunning}
+                    onRunningChange={track("cpu")}
                   />
                   <GpuTest
                     theme={theme}
-                    busy={cpuRunning}
+                    busy={testRunning && runningTest !== "gpu"}
                     onReport={(report) => setScreen({ kind: "report", report })}
-                    onRunningChange={setGpuRunning}
+                    onRunningChange={track("gpu")}
+                  />
+                  <SsdTest
+                    busy={testRunning && runningTest !== "ssd"}
+                    onReport={(report) => setScreen({ kind: "report", report })}
+                    onRunningChange={track("ssd")}
                   />
                 </div>
               </div>
@@ -311,7 +319,7 @@ function Welcome({ onScan }: { onScan: (mode: Mode) => void }) {
             );
           })}
         </ul>
-        <p className="muted small">After the scan, run the one-minute CPU and GPU load tests from Tests.</p>
+        <p className="muted small">After the scan, run the CPU, GPU and SSD tests from Tests.</p>
       </div>
     </div>
   );
@@ -393,7 +401,7 @@ function Overview({ report, onShowChecks }: { report: ScanReport; onShowChecks: 
           <h2 className="verdict-title">{verdict.headline}</h2>
           {verdict.partial && (
             <p className="muted small">
-              Provisional result: some tests have not been run yet. Run the CPU and GPU tests from Tests.
+              Provisional result: some tests have not been run yet. Run the load and speed tests from Tests.
             </p>
           )}
         </div>

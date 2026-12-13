@@ -19,11 +19,20 @@ function Svg({ children, size = 20 }: { children: ReactNode; size?: number }) {
   );
 }
 
-/** Solid shield-check mark; colour comes from the parent (`color`). */
-export const LogoMark = ({ size = 24 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-    <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor" />
-    <path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+/** The app icon: blue tile with a laptop and a check mark. Same art as src-tauri/icons. */
+export const LogoMark = ({ size = 28 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 1024 1024" aria-hidden>
+    <defs>
+      <linearGradient id="logo-bg" x1="0.1" y1="0" x2="0.9" y2="1">
+        <stop offset="0" stopColor="#3d8bff" />
+        <stop offset="0.55" stopColor="#1f5fd1" />
+        <stop offset="1" stopColor="#1a3f9e" />
+      </linearGradient>
+    </defs>
+    <rect x="48" y="48" width="928" height="928" rx="212" fill="url(#logo-bg)" />
+    <rect x="236" y="268" width="552" height="372" rx="44" fill="#fff" />
+    <path d="M176 676h672v8a40 40 0 0 1-40 40H216a40 40 0 0 1-40-40z" fill="#fff" />
+    <path d="M398 456l84 84 150-164" fill="none" stroke="#1f5fd1" strokeWidth={66} strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 

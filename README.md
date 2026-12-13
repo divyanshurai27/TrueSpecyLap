@@ -10,15 +10,14 @@ A free, open-source health check for Windows laptops.<br />
 Run it before you buy a laptop, or right after you get one, and get a clear verdict in plain words, not a wall of numbers.
 
 [![Latest release](https://img.shields.io/github/v/release/divyanshurai27/TrueSpecyLap?label=latest&color=1f5fd1)](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest)
-[![Installer downloads](https://img.shields.io/github/downloads/divyanshurai27/TrueSpecyLap/latest/TrueSpecyLap-setup.exe?label=installer%20downloads&color=1f5fd1)](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest)
-[![Portable downloads](https://img.shields.io/github/downloads/divyanshurai27/TrueSpecyLap/latest/TrueSpecyLap-portable.exe?label=portable%20downloads&color=1f5fd1)](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/divyanshurai27/TrueSpecyLap/latest/TrueSpecyLap-setup.exe?label=downloads&color=1f5fd1)](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest)
 [![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1f5fd1)](#download)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1f5fd1)](LICENSE)
 [![CI](https://github.com/divyanshurai27/TrueSpecyLap/actions/workflows/ci.yml/badge.svg)](https://github.com/divyanshurai27/TrueSpecyLap/actions/workflows/ci.yml)
 
-**[⬇️ Download installer](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest/download/TrueSpecyLap-setup.exe)** &nbsp;·&nbsp;
-**[⬇️ Download portable](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest/download/TrueSpecyLap-portable.exe)** &nbsp;·&nbsp;
-[All releases](https://github.com/divyanshurai27/TrueSpecyLap/releases)
+### [⬇️ Download TrueSpecyLap](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest/download/TrueSpecyLap-setup.exe)
+
+<sub>Windows 10 and 11 · free · about 3 MB</sub>
 
 <img src="docs/screenshots/overview.png" width="820" alt="TrueSpecyLap overview: verdict, results and device summary" />
 
@@ -60,10 +59,7 @@ Tools that answer these questions exist, but they show raw numbers that only exp
 
 ## Download
 
-| | For | Download |
-| --- | --- | --- |
-| 💻 | **Your own laptop.** Installs in seconds without admin rights and updates itself. | **[TrueSpecyLap-setup.exe](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest/download/TrueSpecyLap-setup.exe)** |
-| 🔍 | **A laptop you're about to buy.** One file: copy it onto the laptop and run it. Nothing is installed. | **[TrueSpecyLap-portable.exe](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest/download/TrueSpecyLap-portable.exe)** |
+**[⬇️ Download TrueSpecyLap](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest/download/TrueSpecyLap-setup.exe)**, run it, and it installs in seconds without admin rights. It keeps itself up to date.
 
 Works on Windows 10 and 11.
 

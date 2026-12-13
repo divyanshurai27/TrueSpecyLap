@@ -4,6 +4,7 @@ mod evaluate;
 mod facts;
 mod gpusensors;
 mod gputest;
+mod manual;
 mod model;
 mod ssdtest;
 
@@ -235,6 +236,22 @@ async fn run_ssd_test(app: AppHandle) -> Result<SsdTestOutcome, String> {
     Ok(SsdTestOutcome { check, speeds, report })
 }
 
+/// Records a hands-on check ("ok", "problem" or "missing") in the report.
+#[tauri::command]
+fn apply_manual(id: String, outcome: String, note: String, state: State<'_, AppState>) -> Result<ScanReport, String> {
+    let mut guard = state.report.lock().unwrap();
+    let report = guard.as_mut().ok_or("Run a scan first.")?;
+    let check = manual::result(&id, &outcome, &note, report.mode)?;
+    evaluate::apply_check(report, check);
+    Ok(report.clone())
+}
+
+/// Drive letters present now, for spotting a USB drive being plugged in.
+#[tauri::command]
+fn drive_letters() -> Vec<String> {
+    manual::drive_letters()
+}
+
 #[tauri::command]
 fn stop_ssd_test(state: State<'_, AppState>) {
     state.ssd_stop.store(true, Ordering::SeqCst);
@@ -275,6 +292,19 @@ async fn tokio_sleep(secs: u64) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // The camera and microphone checks ask for access only after the user presses Start
+        // on a check that says nothing is recorded, so the browser prompt (which names
+        // "tauri.localhost") is skipped for the main window. Windows privacy settings still
+        // apply. Only the app's own bundled pages load in it.
+        .on_permission_request(|webview, kind| {
+            use tauri::webview::{PermissionKind, PermissionResponse};
+            match kind {
+                PermissionKind::Camera | PermissionKind::Microphone if webview.label() == "main" => {
+                    PermissionResponse::Allow
+                }
+                _ => PermissionResponse::Default,
+            }
+        })
         .manage(AppState::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -335,7 +365,9 @@ pub fn run() {
             stop_gpu_test,
             gpu_load_failed,
             run_ssd_test,
-            stop_ssd_test
+            stop_ssd_test,
+            apply_manual,
+            drive_letters
         ])
         .run(tauri::generate_context!())
         .expect("error while running TrueSpecyLap");

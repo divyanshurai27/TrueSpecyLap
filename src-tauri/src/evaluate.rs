@@ -24,6 +24,7 @@ pub fn evaluate(facts: &Facts, mode: Mode) -> ScanReport {
     checks.push(display_check(&facts.gpus));
     checks.push(power_check(facts));
     checks.extend(not_tested_yet());
+    checks.extend(crate::manual::placeholders());
 
     let verdict = verdict(&checks, mode);
     ScanReport {
@@ -484,7 +485,6 @@ fn not_tested_yet() -> Vec<CheckResult> {
         ("test-cpu", "CPU", "CPU load and throttling test"),
         ("test-gpu", "GPU", "GPU load test"),
         ("test-ssd", "Storage", "SSD speed test"),
-        ("test-manual", "Manual", "Screen, keyboard, ports, camera and audio"),
     ]
     .into_iter()
     .map(|(id, cat, title)| {

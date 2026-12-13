@@ -383,3 +383,60 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .metric.speed.active { border-color: var(--brand); }
 .metric.speed.active .metric-v { color: var(--brand); }
 .faint { color: var(--faint); }
+
+/* ------------------------------------------------------------ hands-on checks */
+.manual-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border-soft); }
+.manual-list li { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-bottom: 1px solid var(--border-soft); }
+.manual-list li:last-child { border-bottom: 0; }
+.manual-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.manual-list .btn { min-width: 112px; justify-content: center; }
+
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px;
+  background: rgba(15, 20, 30, 0.45);
+}
+:root[data-theme="dark"] .modal-backdrop { background: rgba(0, 0, 0, 0.7); }
+.modal { width: min(760px, 100%); max-height: calc(100vh - 48px); overflow: auto; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border-soft); }
+.modal-head .card-title { margin: 0; }
+.icon-btn { border: 0; background: none; font-size: 22px; line-height: 1; padding: 2px 8px; border-radius: 6px; color: var(--muted); }
+.icon-btn:hover { background: var(--bg); color: var(--text); }
+.modal-body { padding: 16px 20px 20px; }
+.modal-body p { margin: 0 0 12px; }
+.modal-body .strong { font-weight: 600; margin-top: 16px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.tips { margin: 0 0 8px; padding-left: 18px; color: var(--muted); }
+.tips li { margin: 4px 0; }
+.pass-text { color: var(--pass); font-weight: 600; }
+
+.colour-fill { position: fixed; inset: 0; z-index: 1000; cursor: none; display: flex; align-items: flex-end; justify-content: center; }
+.colour-hint {
+  margin-bottom: 40px; padding: 10px 16px; border-radius: 8px; font-size: 14px;
+  background: rgba(255, 255, 255, 0.9); color: #111; animation: hint-fade 6s forwards;
+}
+@keyframes hint-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+.kb { display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 10px; background: var(--bg); margin: 4px 0 12px; user-select: none; }
+.kb-row { display: flex; gap: 5px; }
+.kb-key {
+  flex-basis: 0; display: grid; place-items: center; height: 34px; padding: 0 4px; border-radius: 6px;
+  background: var(--surface); border: 1px solid var(--border); font-size: 11.5px; color: var(--muted);
+  transition: background 0.12s, color 0.12s, transform 0.05s; white-space: nowrap; overflow: hidden;
+}
+.kb-key.on { background: var(--pass-soft); border-color: var(--pass); color: var(--pass); font-weight: 600; }
+.kb-key.down { transform: translateY(1px); background: var(--pass); color: #fff; }
+.kb-key.optional { border-style: dashed; }
+.kb-count { color: var(--text); }
+
+.sound-buttons { display: flex; gap: 8px; margin-bottom: 4px; }
+.sound-buttons .btn { flex: 1; justify-content: center; height: 44px; }
+
+.meter { height: 14px; border-radius: 999px; background: var(--border-soft); overflow: hidden; margin: 8px 0; }
+.meter div { height: 100%; background: var(--pass); border-radius: 999px; transition: width 0.08s linear; }
+
+.camera { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 10px; background: #000; overflow: hidden; }
+.camera video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.camera span { position: absolute; color: #bbb; }
+
+.usb-events { list-style: none; padding: 12px 14px; margin: 0 0 8px; border-radius: 8px; background: var(--bg); min-height: 48px; display: grid; gap: 6px; }
+.usb-events li { display: flex; align-items: center; gap: 8px; }

@@ -29,7 +29,12 @@ export const sampleReport: ScanReport = {
     { id: "test-cpu", category: "CPU", title: "CPU load and throttling test", status: "notTested", value: "Not run yet", detail: "This test is planned for the next TrueSpecyLap build.", recommendation: null, source: "TrueSpecyLap" },
     { id: "test-gpu", category: "GPU", title: "GPU load test", status: "notTested", value: "Not run yet", detail: "This test is planned for the next TrueSpecyLap build.", recommendation: null, source: "TrueSpecyLap" },
     { id: "test-ssd", category: "Storage", title: "SSD speed test", status: "notTested", value: "Not run yet", detail: "This test is planned for the next TrueSpecyLap build.", recommendation: null, source: "TrueSpecyLap" },
-    { id: "test-manual", category: "Manual", title: "Screen, keyboard, ports, camera and audio", status: "notTested", value: "Not run yet", detail: "This test is planned for the next TrueSpecyLap build.", recommendation: null, source: "TrueSpecyLap" },
+    { id: "test-screen", category: "Hands-on", title: "Screen: dead pixels and backlight", status: "notTested", value: "Not run yet", detail: "Open Tests and run this hands-on check. It takes under a minute.", recommendation: null, source: "Your check in TrueSpecyLap" },
+    { id: "test-keyboard", category: "Hands-on", title: "Keyboard", status: "notTested", value: "Not run yet", detail: "Open Tests and run this hands-on check. It takes under a minute.", recommendation: null, source: "Your check in TrueSpecyLap" },
+    { id: "test-speakers", category: "Hands-on", title: "Speakers", status: "notTested", value: "Not run yet", detail: "Open Tests and run this hands-on check. It takes under a minute.", recommendation: null, source: "Your check in TrueSpecyLap" },
+    { id: "test-mic", category: "Hands-on", title: "Microphone", status: "notTested", value: "Not run yet", detail: "Open Tests and run this hands-on check. It takes under a minute.", recommendation: null, source: "Your check in TrueSpecyLap" },
+    { id: "test-camera", category: "Hands-on", title: "Camera", status: "notTested", value: "Not run yet", detail: "Open Tests and run this hands-on check. It takes under a minute.", recommendation: null, source: "Your check in TrueSpecyLap" },
+    { id: "test-usb", category: "Hands-on", title: "USB ports", status: "notTested", value: "Not run yet", detail: "Open Tests and run this hands-on check. It takes under a minute.", recommendation: null, source: "Your check in TrueSpecyLap" },
   ],
   verdict: {
     level: "caution",

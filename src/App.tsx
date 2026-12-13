@@ -5,6 +5,7 @@ import { CheckRow } from "./CheckRow";
 import { CpuTest } from "./CpuTest";
 import { GpuTest } from "./GpuTest";
 import { SsdTest } from "./SsdTest";
+import { ManualTests } from "./ManualTests";
 import {
   CATEGORY_ICON,
   IconArrow,
@@ -82,11 +83,11 @@ async function initialState(): Promise<{ screen: Screen; page: Page }> {
   if (inTauri || !import.meta.env.DEV) return start;
   const hash = location.hash.slice(1);
   if (hash === "scanning") return { ...start, screen: { kind: "scanning", mode: "used" } };
-  if (["report", "checks", "tests", "tests-run", "tests-gpu-run", "tests-ssd-run", "device"].includes(hash)) {
+  if (["report", "checks", "device"].includes(hash) || hash.startsWith("tests")) {
     const { sampleReport } = await import("./dev/sampleReport");
     return {
       screen: { kind: "report", report: sampleReport },
-      page: hash === "report" ? "overview" : hash.startsWith("tests-") ? "tests" : (hash as Page),
+      page: hash === "report" ? "overview" : hash.startsWith("tests") ? "tests" : (hash as Page),
     };
   }
   return start;
@@ -244,6 +245,11 @@ export default function App() {
                     busy={testRunning && runningTest !== "ssd"}
                     onReport={(report) => setScreen({ kind: "report", report })}
                     onRunningChange={track("ssd")}
+                  />
+                  <ManualTests
+                    report={screen.report}
+                    busy={testRunning}
+                    onReport={(report) => setScreen({ kind: "report", report })}
                   />
                 </div>
               </div>

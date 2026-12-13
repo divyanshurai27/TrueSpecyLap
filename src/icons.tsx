@@ -249,7 +249,7 @@ export const CATEGORY_ICON: Record<string, () => ReactNode> = {
   Battery: IconBattery,
   Display: IconDisplay,
   Power: IconPower,
-  Manual: IconHand,
+  "Hands-on": IconHand,
 };
 
 export const IconGauge = () => (
@@ -275,5 +275,49 @@ export const IconStop = () => (
 export const IconPlug = () => (
   <Svg size={18}>
     <path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0V8ZM12 16.5V21" />
+  </Svg>
+);
+
+export const IconKeyboard = () => (
+  <Svg>
+    <rect x="2.5" y="6" width="19" height="12" rx="2" />
+    <path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.5h8" />
+  </Svg>
+);
+
+export const IconSpeaker = () => (
+  <Svg>
+    <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </Svg>
+);
+
+export const IconMic = () => (
+  <Svg>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+  </Svg>
+);
+
+export const IconCamera = () => (
+  <Svg>
+    <path d="M4 7.5h3l1.5-2h7l1.5 2h3v11H4v-11Z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </Svg>
+);
+
+export const IconUsb = () => (
+  <Svg>
+    <path d="M12 3v15M12 3l-2 3h4l-2-3ZM12 13l-4-2.5V8M12 15l4-2.5V10" />
+    <circle cx="12" cy="19.5" r="1.5" />
+    <rect x="6.8" y="6.5" width="2.4" height="2" rx=".4" />
+    <circle cx="16" cy="9" r="1.2" />
+  </Svg>
+);
+
+export const IconScreen = () => (
+  <Svg>
+    <rect x="3" y="4" width="18" height="12.5" rx="1.5" />
+    <path d="M9 20h6M12 16.5V20" />
   </Svg>
 );

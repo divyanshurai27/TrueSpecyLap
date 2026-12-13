@@ -1,0 +1,51 @@
+# All-time download counts for the README badges (installer and portable).
+# shields.io can only count one file in one release, so this adds up every release
+# and publishes the totals as shields endpoint JSON files on the `badges` branch.
+# Versioned installers from 0.1.1 on are skipped: the auto-updater downloads those,
+# so they are updates by existing users, not new downloads.
+name: Downloads badges
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: downloads-badges
+  cancel-in-progress: true
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Count downloads across all releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | .assets[] | "\(.name) \(.download_count)"' > assets.txt
+          cat assets.txt
+          # Installer: stable name (0.1.1+) and the 0.1.0 installer, which had only a versioned name.
+          installer=$(awk '$1=="TrueSpecyLap-setup.exe" || $1=="TrueSpecyLap_0.1.0_x64-setup.exe" {s+=$2} END {print s+0}' assets.txt)
+          # Portable: stable name (0.1.1+) and versioned portables (0.1.0).
+          portable=$(awk '$1=="TrueSpecyLap-portable.exe" || $1 ~ /^TrueSpecyLap_.*_portable\.exe$/ {s+=$2} END {print s+0}' assets.txt)
+          short() { awk -v n="$1" 'BEGIN { if (n>=1e6) s=sprintf("%.1fM",n/1e6); else if (n>=1e3) s=sprintf("%.1fk",n/1e3); else s=n; sub(/\.0/,"",s); print s }'; }
+          mkdir out
+          printf '{"schemaVersion":1,"label":"installer downloads","message":"%s","color":"1f5fd1"}\n' "$(short "$installer")" > out/installer.json
+          printf '{"schemaVersion":1,"label":"portable downloads","message":"%s","color":"1f5fd1"}\n' "$(short "$portable")" > out/portable.json
+          echo "Installer: $installer, portable: $portable"
+
+      - name: Publish to the badges branch
+        working-directory: out
+        run: |
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Update download badges"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" badges

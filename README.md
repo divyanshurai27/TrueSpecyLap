@@ -10,8 +10,8 @@ A free, open-source health check for Windows laptops.<br />
 Run it before you buy a laptop, or right after you get one, and get a clear verdict in plain words, not a wall of numbers.
 
 [![Latest release](https://img.shields.io/github/v/release/divyanshurai27/TrueSpecyLap?label=latest&color=1f5fd1)](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest)
-[![Installer downloads](https://img.shields.io/github/downloads/divyanshurai27/TrueSpecyLap/latest/TrueSpecyLap-setup.exe?label=installer%20downloads&color=1f5fd1)](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest)
-[![Portable downloads](https://img.shields.io/github/downloads/divyanshurai27/TrueSpecyLap/latest/TrueSpecyLap-portable.exe?label=portable%20downloads&color=1f5fd1)](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest)
+[![Installer downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdivyanshurai27%2FTrueSpecyLap%2Fbadges%2Finstaller.json)](https://github.com/divyanshurai27/TrueSpecyLap/releases)
+[![Portable downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdivyanshurai27%2FTrueSpecyLap%2Fbadges%2Fportable.json)](https://github.com/divyanshurai27/TrueSpecyLap/releases)
 [![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1f5fd1)](#download)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1f5fd1)](LICENSE)
 [![CI](https://github.com/divyanshurai27/TrueSpecyLap/actions/workflows/ci.yml/badge.svg)](https://github.com/divyanshurai27/TrueSpecyLap/actions/workflows/ci.yml)

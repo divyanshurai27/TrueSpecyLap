@@ -23,6 +23,8 @@ then tells you in plain words: **buy it · bargain · walk away**.
 **[⬇️ Download portable](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest/download/TrueSpecyLap-portable.exe)** &nbsp;·&nbsp;
 [All releases](https://github.com/divyanshurai27/TrueSpecyLap/releases)
 
+🌐 **[divyanshurai27.github.io/TrueSpecyLap](https://divyanshurai27.github.io/TrueSpecyLap/)**
+
 <img src="docs/screenshots/overview.png" width="820" alt="TrueSpecyLap overview: verdict, results and device summary" />
 
 </div>

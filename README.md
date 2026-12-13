@@ -6,10 +6,11 @@
 
 ### Know what you're buying.
 
-**Don't take the seller's word for it.** TrueSpecyLap checks a Windows laptop in a few minutes<br />
-and tells you, in plain words, whether to **buy it, bargain, or walk away**.
+**Don't take the seller's word for it.**<br />
+TrueSpecyLap checks the real GPU, battery wear, SSD speed, overheating and dead pixels,<br />
+then tells you in plain words: **buy it · bargain · walk away**.
 
-Free · open source · no install needed · nothing leaves the laptop
+🆓 Free & open source &nbsp;·&nbsp; 📦 3 MB installer or 9 MB portable &nbsp;·&nbsp; 🔒 Nothing leaves the laptop
 
 [![Latest release](https://img.shields.io/github/v/release/divyanshurai27/TrueSpecyLap?label=latest&color=1f5fd1)](https://github.com/divyanshurai27/TrueSpecyLap/releases/latest)
 [![Installer downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdivyanshurai27%2FTrueSpecyLap%2Fbadges%2Finstaller.json)](https://github.com/divyanshurai27/TrueSpecyLap/releases)

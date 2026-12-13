@@ -27,7 +27,7 @@ import { UpdateBanner, UpdateSettings, useUpdater } from "./updates";
 
 type Screen =
   | { kind: "start" }
-  | { kind: "scanning"; mode: Mode }
+  | { kind: "scanning"; mode: Mode; done: string[] }
   | { kind: "report"; report: ScanReport }
   | { kind: "error"; message: string };
 
@@ -40,13 +40,13 @@ const PAGES: { id: Page; label: string; icon: () => ReactNode }[] = [
   { id: "device", label: "Device details", icon: IconInfo },
 ];
 
-const SCAN_STEPS = [
-  "System and Windows",
-  "Processor and memory",
-  "Graphics",
-  "Storage",
-  "Battery",
-  "Building your report",
+/** Matches STEPS in src-tauri/src/collect.rs. The steps run side by side. */
+const SCAN_STEPS: { id: string; label: string }[] = [
+  { id: "system", label: "System and Windows" },
+  { id: "cpu", label: "Processor and memory" },
+  { id: "graphics", label: "Graphics" },
+  { id: "storage", label: "Storage" },
+  { id: "battery", label: "Battery" },
 ];
 
 const inTauri = "__TAURI_INTERNALS__" in window;
@@ -67,11 +67,21 @@ function printReport(theme: Theme) {
 }
 
 /** Outside Tauri (`npm run dev` in a browser) the UI runs on sample data. */
-async function runScan(mode: Mode): Promise<ScanReport> {
-  if (inTauri) return invoke<ScanReport>("run_scan", { mode });
+async function runScan(mode: Mode, onStep: (id: string) => void): Promise<ScanReport> {
+  if (inTauri) {
+    const { listen } = await import("@tauri-apps/api/event");
+    const unlisten = await listen<string>("scan-progress", (e) => onStep(e.payload));
+    try {
+      return await invoke<ScanReport>("run_scan", { mode });
+    } finally {
+      unlisten();
+    }
+  }
   if (import.meta.env.DEV) {
     const { sampleReport } = await import("./dev/sampleReport");
-    await new Promise((r) => setTimeout(r, 4000));
+    for (const [i, id] of ["system", "battery", "cpu", "storage", "graphics"].entries())
+      setTimeout(() => onStep(id), 500 + i * 450);
+    await new Promise((r) => setTimeout(r, 2800));
     return { ...sampleReport, mode };
   }
   throw new Error("TrueSpecyLap must be run as the desktop app.");
@@ -82,7 +92,7 @@ async function initialState(): Promise<{ screen: Screen; page: Page }> {
   const start = { screen: { kind: "start" } as Screen, page: "overview" as Page };
   if (inTauri || !import.meta.env.DEV) return start;
   const hash = location.hash.slice(1);
-  if (hash === "scanning") return { ...start, screen: { kind: "scanning", mode: "used" } };
+  if (hash === "scanning") return { ...start, screen: { kind: "scanning", mode: "used", done: ["system", "battery"] } };
   if (["report", "checks", "device"].includes(hash) || hash.startsWith("tests")) {
     const { sampleReport } = await import("./dev/sampleReport");
     return {
@@ -119,9 +129,12 @@ export default function App() {
 
   async function scan(mode: Mode) {
     setPage("overview");
-    setScreen({ kind: "scanning", mode });
+    setScreen({ kind: "scanning", mode, done: [] });
     try {
-      setScreen({ kind: "report", report: await runScan(mode) });
+      const report = await runScan(mode, (id) =>
+        setScreen((s) => (s.kind === "scanning" ? { ...s, done: [...s.done, id] } : s)),
+      );
+      setScreen({ kind: "report", report });
       if (inTauri) setBaseMhz(await invoke<number | null>("cpu_base_mhz"));
     } catch (e) {
       setScreen({ kind: "error", message: String(e) });
@@ -209,7 +222,7 @@ export default function App() {
         </div>
         <div className="content">
           {screen.kind === "start" && <Welcome onScan={scan} />}
-          {screen.kind === "scanning" && <ScanProgress mode={screen.mode} />}
+          {screen.kind === "scanning" && <ScanProgress mode={screen.mode} done={screen.done} />}
           {screen.kind === "error" && (
             <div className="card pad">
               <h2 className="card-title">The scan could not finish</h2>
@@ -297,7 +310,7 @@ function Welcome({ onScan }: { onScan: (mode: Mode) => void }) {
           <button className="btn primary" onClick={() => onScan(mode)}>
             Start scan
           </button>
-          <span className="muted small">Takes about 10 seconds</span>
+          <span className="muted small">Takes a few seconds</span>
         </div>
       </div>
 
@@ -357,15 +370,14 @@ function ChoiceOption(props: {
 
 // ------------------------------------------------------------------ scanning
 
-function ScanProgress({ mode }: { mode: Mode }) {
-  // The scan reports no progress yet, so steps advance on a timer and the
-  // last one stays active until the result arrives.
-  const [step, setStep] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setStep((s) => Math.min(s + 1, SCAN_STEPS.length - 1)), 1600);
-    return () => clearInterval(t);
-  }, []);
-  const pct = Math.round(((step + 0.5) / SCAN_STEPS.length) * 100);
+function ScanProgress({ mode, done }: { mode: Mode; done: string[] }) {
+  // Every step runs at once; each ticks off as its result arrives, then the report is built.
+  const steps = [...SCAN_STEPS, { id: "report", label: "Building your report" }];
+  const finished = (id: string) =>
+    id === "report" ? false : done.includes(id);
+  const active = (id: string) =>
+    id === "report" ? SCAN_STEPS.every((s) => done.includes(s.id)) : !done.includes(id);
+  const pct = Math.round(((done.length + 0.5) / steps.length) * 100);
 
   return (
     <div className="card pad scan-card">
@@ -376,10 +388,10 @@ function ScanProgress({ mode }: { mode: Mode }) {
         <div className="progress-bar" style={{ width: `${pct}%` }} />
       </div>
       <ol className="steps">
-        {SCAN_STEPS.map((s, i) => (
-          <li key={s} className={i < step ? "done" : i === step ? "active" : ""}>
-            <span className="step-mark">{i < step ? <StatusGlyph status="pass" /> : <span className="ring" />}</span>
-            {s}
+        {steps.map((s) => (
+          <li key={s.id} className={finished(s.id) ? "done" : active(s.id) ? "active" : ""}>
+            <span className="step-mark">{finished(s.id) ? <StatusGlyph status="pass" /> : <span className="ring" />}</span>
+            {s.label}
           </li>
         ))}
       </ol>

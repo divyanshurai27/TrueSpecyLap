@@ -35,9 +35,12 @@ const GPU_WINDOW: &str = "gpu-load";
 
 /// Runs the read-only hardware scan and returns checks plus a verdict.
 #[tauri::command]
-async fn run_scan(mode: Mode, state: State<'_, AppState>) -> Result<ScanReport, String> {
+async fn run_scan(app: tauri::AppHandle, mode: Mode, state: State<'_, AppState>) -> Result<ScanReport, String> {
     let (report, base, disk) = tauri::async_runtime::spawn_blocking(move || {
-        let facts = collect::collect()?;
+        // Each step is reported as it finishes, for the progress list.
+        let facts = collect::collect(|step| {
+            let _ = app.emit("scan-progress", step);
+        })?;
         let base = facts.cpu.as_ref().and_then(|c| c.max_clock_mhz);
         // The drive Windows is on; with a single drive, that one.
         let disk = facts

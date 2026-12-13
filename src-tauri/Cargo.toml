@@ -26,7 +26,7 @@ tauri-plugin-log = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-opener = "2"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Performance", "Win32_System_Power", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Wdk_Graphics_Direct3D", "Win32_Foundation", "Win32_System_Performance", "Win32_System_Power", "Win32_System_Threading"] }
 
 [profile.release]
 # Small portable .exe: optimise for size, strip symbols.

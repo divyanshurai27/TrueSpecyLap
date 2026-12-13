@@ -131,7 +131,7 @@ fn cpu_check(facts: &Facts) -> CheckResult {
 
 // ---------------------------------------------------------------- GPU
 
-fn is_dedicated(name: &str) -> bool {
+pub(crate) fn is_dedicated(name: &str) -> bool {
     let n = name.to_lowercase();
     if n.contains("nvidia") {
         return true;
@@ -490,6 +490,8 @@ fn not_tested_yet() -> Vec<CheckResult> {
     .map(|(id, cat, title)| {
         let detail = if id == "test-cpu" {
             "Open Tests and run the CPU test. It takes one minute with the charger in."
+        } else if id == "test-gpu" {
+            "Open Tests and run the GPU test. It takes one minute with the charger in."
         } else {
             "This test is planned for the next TrueSpecyLap build."
         };

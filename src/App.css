@@ -360,3 +360,20 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 @media (max-width: 900px) {
   .test-facts, .metrics { grid-template-columns: repeat(2, 1fr); }
 }
+
+.tests { display: grid; gap: 20px; }
+.test-gpu { margin: 10px 0 0; }
+
+/* ------------------------------------------------------------ GPU test window */
+.load-window {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 24px; text-align: center; background: var(--surface);
+}
+.load-window h1 { margin: 6px 0 0; font-size: 18px; }
+.load-window p { margin: 0; max-width: 340px; }
+.load-bars { display: flex; align-items: flex-end; gap: 4px; height: 36px; margin: 6px 0; }
+.load-bars span {
+  width: 6px; height: 100%; border-radius: 3px; background: var(--brand);
+  animation: load-bar 0.9s ease-in-out infinite alternate; transform-origin: bottom;
+}
+@keyframes load-bar { from { transform: scaleY(0.25); opacity: 0.5; } to { transform: scaleY(1); opacity: 1; } }

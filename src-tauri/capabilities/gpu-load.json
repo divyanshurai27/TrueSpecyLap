@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "gpu-load",
+  "description": "GPU test window: runs the WebGPU load and reports errors to the app",
+  "windows": [
+    "gpu-load"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

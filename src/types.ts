@@ -70,3 +70,21 @@ export interface PowerStatus {
   battery: number | null;
   hasBattery: boolean;
 }
+
+// GPU load test (src-tauri/src/gputest.rs)
+
+export interface GpuSample {
+  t: number;
+  gpu: string;
+  load: number | null;
+  tempC: number | null;
+  clockMhz: number | null;
+  onAc: boolean;
+  battery: number | null;
+}
+
+export interface GpuTestOutcome {
+  check: CheckResult;
+  stopReason: string | null;
+  report: ScanReport | null;
+}

@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { CheckResult, CpuSample, CpuTestOutcome, PowerStatus, ScanReport } from "./types";
 import { CheckRow } from "./CheckRow";
+import { LineChart } from "./LineChart";
 import { IconCpu, IconPlay, IconPlug, IconStop } from "./icons";
 
 const DURATION = 60;
@@ -19,6 +20,8 @@ const ghz = (mhz: number | null | undefined) => (mhz ? `${(mhz / 1000).toFixed(2
 /** The CPU load test card: start/stop, live clock chart, result. */
 export function CpuTest(props: {
   baseMhz: number | null;
+  /** Another test is running. */
+  busy: boolean;
   onReport: (r: ScanReport) => void;
   onRunningChange: (running: boolean) => void;
 }) {
@@ -81,7 +84,12 @@ export function CpuTest(props: {
             <IconStop /> Stop
           </button>
         ) : (
-          <button className="btn primary" onClick={start} disabled={needsCharger}>
+          <button
+            className="btn primary"
+            onClick={start}
+            disabled={needsCharger || props.busy}
+            title={props.busy ? "Wait for the other test to finish" : undefined}
+          >
             <IconPlay /> {run.kind === "idle" ? "Start test" : "Run again"}
           </button>
         )}
@@ -154,58 +162,25 @@ function Metric({ label, value, strong }: { label: string; value: string; strong
 
 // ------------------------------------------------------------------ chart
 
-const W = 600;
-const H = 180;
-
 function ClockChart({ samples, baseMhz }: { samples: CpuSample[]; baseMhz: number | null }) {
-  const points = samples.filter((s) => s.mhz != null) as (CpuSample & { mhz: number })[];
-  const top = Math.max(...points.map((p) => p.mhz), (baseMhz ?? 2000) * 1.5);
-  const yMax = Math.ceil((top * 1.1) / 1000) * 1000;
-  const x = (t: number) => (t / DURATION) * W;
-  const y = (mhz: number) => H - (mhz / yMax) * H;
-  const line = points.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.mhz).toFixed(1)}`).join(" ");
-  const area = points.length
-    ? `${line} L${x(points[points.length - 1].t).toFixed(1)} ${H} L${x(points[0].t).toFixed(1)} ${H} Z`
-    : "";
-  const ticks = Array.from({ length: yMax / 1000 + 1 }, (_, i) => i * 1000);
-
+  const points = samples.filter((s) => s.mhz != null).map((s) => ({ t: s.t, v: s.mhz! }));
+  const top = Math.max(...points.map((p) => p.v), (baseMhz ?? 2000) * 1.5);
   return (
-    <div className="chart" role="img" aria-label="CPU speed over the test">
-      <div className="chart-y">
-        {ticks
-          .slice()
-          .reverse()
-          .map((t) => (
-            <span key={t}>{t / 1000} GHz</span>
-          ))}
-      </div>
-      <div className="chart-plot">
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-          {ticks.map((t) => (
-            <line key={t} x1={0} x2={W} y1={y(t)} y2={y(t)} className="grid" />
-          ))}
-          {baseMhz && <line x1={0} x2={W} y1={y(baseMhz)} y2={y(baseMhz)} className="base" />}
-          {area && <path d={area} className="area" />}
-          {line && <path d={line} className="line" />}
-        </svg>
-        {baseMhz && (
-          <span className="base-label" style={{ top: `${(y(baseMhz) / H) * 100}%` }}>
-            Base speed
-          </span>
-        )}
-        <div className="chart-x">
-          <span>0 s</span>
-          <span>30 s</span>
-          <span>60 s</span>
-        </div>
-      </div>
-    </div>
+    <LineChart
+      label="CPU speed over the test"
+      points={points}
+      duration={DURATION}
+      yMax={Math.ceil((top * 1.1) / 1000) * 1000}
+      step={1000}
+      tick={(v) => `${v / 1000} GHz`}
+      reference={baseMhz ? { v: baseMhz, label: "Base speed" } : undefined}
+    />
   );
 }
 
 // ------------------------------------------------------------------ data
 
-function usePowerStatus(poll: boolean): PowerStatus | null {
+export function usePowerStatus(poll: boolean): PowerStatus | null {
   const [p, setP] = useState<PowerStatus | null>(null);
   useEffect(() => {
     if (!poll) return;

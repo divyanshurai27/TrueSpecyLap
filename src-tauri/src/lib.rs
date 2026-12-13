@@ -2,6 +2,8 @@ mod collect;
 mod cputest;
 mod evaluate;
 mod facts;
+mod gpusensors;
+mod gputest;
 mod model;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use model::{CheckResult, Mode, ScanReport};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Listener, Manager, State};
 
 /// The last scan (so test results can be added to it) and the running test, if any.
 #[derive(Default)]
@@ -18,7 +20,13 @@ struct AppState {
     base_mhz: Mutex<Option<u32>>,
     test_running: AtomicBool,
     stop: Arc<AtomicBool>,
+    gpu_stop: Arc<AtomicBool>,
+    gpu_reset: Arc<AtomicBool>,
+    /// Set by the load window when WebGPU is not available.
+    gpu_unsupported: Mutex<Option<String>>,
 }
+
+const GPU_WINDOW: &str = "gpu-load";
 
 /// Runs the read-only hardware scan and returns checks plus a verdict.
 #[tauri::command]
@@ -87,6 +95,109 @@ fn stop_cpu_test(state: State<'_, AppState>) {
     state.stop.store(true, Ordering::SeqCst);
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GpuTestOutcome {
+    check: CheckResult,
+    stop_reason: Option<gputest::StopReason>,
+    report: Option<ScanReport>,
+}
+
+/// Runs the GPU load test. The load runs in its own small window whose browser engine is
+/// started on the high-performance GPU: on a laptop with two GPUs the main window keeps
+/// using the power-saving one, and the dedicated GPU only wakes for these 60 seconds.
+/// Live samples arrive as "gpu-test-sample" events.
+#[tauri::command]
+async fn run_gpu_test(app: AppHandle, theme: Option<String>) -> Result<GpuTestOutcome, String> {
+    let state = app.state::<AppState>();
+    if state.test_running.swap(true, Ordering::SeqCst) {
+        return Err("A test is already running.".into());
+    }
+    let result = gpu_test_inner(&app, theme.as_deref() == Some("dark")).await;
+    if let Some(w) = app.get_webview_window(GPU_WINDOW) {
+        let _ = w.close();
+    }
+    state.test_running.store(false, Ordering::SeqCst);
+    result
+}
+
+async fn gpu_test_inner(app: &AppHandle, dark: bool) -> Result<GpuTestOutcome, String> {
+    let state = app.state::<AppState>();
+    gputest::precheck()?;
+    state.gpu_stop.store(false, Ordering::SeqCst);
+    state.gpu_reset.store(false, Ordering::SeqCst);
+    *state.gpu_unsupported.lock().unwrap() = None;
+
+    let data_dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("gpu-test-webview");
+    tauri::WebviewWindowBuilder::new(app, GPU_WINDOW, tauri::WebviewUrl::App(if dark { "index.html#gpu-load-dark" } else { "index.html#gpu-load" }.into()))
+        .title("TrueSpecyLap · GPU test")
+        .inner_size(440.0, 300.0)
+        .resizable(false)
+        .minimizable(false)
+        .maximizable(false)
+        .center()
+        // Tauri's default WebView2 flags, plus: run this window on the dedicated GPU.
+        .additional_browser_args(
+            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --force_high_performance_gpu",
+        )
+        .data_directory(data_dir)
+        .build()
+        .map_err(|e| format!("Could not open the GPU test window: {e}"))?;
+
+    let (stop, reset) = (state.gpu_stop.clone(), state.gpu_reset.clone());
+    let emitter = app.clone();
+    let (samples, reason, setup) = tauri::async_runtime::spawn_blocking(move || {
+        gputest::monitor(stop, reset, |s| {
+            let _ = emitter.emit("gpu-test-sample", s);
+        })
+    })
+    .await
+    .map_err(|e| format!("The test stopped unexpectedly: {e}"))?;
+
+    let unsupported = state.gpu_unsupported.lock().unwrap().take();
+    let (check, stop_reason) = match unsupported {
+        Some(msg) => (
+            CheckResult {
+                id: "test-gpu".into(),
+                category: "GPU".into(),
+                title: "GPU load test".into(),
+                status: model::Status::NotSupported,
+                value: "Not supported".into(),
+                detail: format!("The graphics driver on this laptop does not support the GPU test ({msg}). Updating the graphics driver may help."),
+                recommendation: None,
+                source: "TrueSpecyLap load test (WebGPU)".into(),
+            },
+            None,
+        ),
+        None => (gputest::evaluate(&samples, reason, &setup), Some(reason)),
+    };
+    let report = state.report.lock().unwrap().as_mut().map(|r| {
+        evaluate::apply_check(r, check.clone());
+        r.clone()
+    });
+    Ok(GpuTestOutcome { check, stop_reason, report })
+}
+
+#[tauri::command]
+fn stop_gpu_test(state: State<'_, AppState>) {
+    state.gpu_stop.store(true, Ordering::SeqCst);
+}
+
+/// Called by the load window: "unsupported" (no WebGPU) or "lost" (driver reset the GPU).
+#[tauri::command]
+fn gpu_load_failed(kind: String, message: String, state: State<'_, AppState>) {
+    if kind == "lost" {
+        state.gpu_reset.store(true, Ordering::SeqCst);
+    } else {
+        *state.gpu_unsupported.lock().unwrap() = Some(message);
+    }
+    state.gpu_stop.store(true, Ordering::SeqCst);
+}
+
 /// "installed" when running from the NSIS install folder (it holds uninstall.exe),
 /// otherwise "portable". Only installed copies update themselves; the portable exe
 /// is often run on someone else's laptop and only points to the download page.
@@ -97,6 +208,10 @@ fn install_kind() -> &'static str {
         .and_then(|exe| exe.parent().map(|dir| dir.join("uninstall.exe").exists()))
         .unwrap_or(false);
     if installed { "installed" } else { "portable" }
+}
+
+async fn tokio_sleep(secs: u64) {
+    let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(std::time::Duration::from_secs(secs))).await;
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -114,12 +229,40 @@ pub fn run() {
                         .build(),
                 )?;
             }
+            // Self-test for checking the GPU test on real laptops without clicking:
+            // TRUESPECYLAP_SELFTEST_GPU=<output.json> runs it once, writes the result, exits.
+            if let Ok(out) = std::env::var("TRUESPECYLAP_SELFTEST_GPU") {
+                let app = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio_sleep(2).await;
+                    let samples = Arc::new(Mutex::new(Vec::new()));
+                    let log = samples.clone();
+                    let id = app.listen("gpu-test-sample", move |e| log.lock().unwrap().push(e.payload().to_string()));
+                    let result = run_gpu_test(app.clone(), None).await;
+                    app.unlisten(id);
+                    let json = serde_json::json!({
+                        "result": result.as_ref().ok().map(|o| serde_json::to_value(o).ok()),
+                        "error": result.as_ref().err(),
+                        "samples": samples.lock().unwrap().iter().filter_map(|s| serde_json::from_str::<serde_json::Value>(s).ok()).collect::<Vec<_>>(),
+                    });
+                    let _ = std::fs::write(&out, serde_json::to_string_pretty(&json).unwrap_or_default());
+                    app.exit(0);
+                });
+            }
             Ok(())
         })
-        // Stop the load if the window closes mid-test.
+        // Closing the GPU test window stops that test. Closing the main window stops
+        // every test and closes the GPU test window, so nothing keeps running.
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Destroyed = event {
-                window.state::<AppState>().stop.store(true, Ordering::SeqCst);
+                let state = window.state::<AppState>();
+                state.gpu_stop.store(true, Ordering::SeqCst);
+                if window.label() != GPU_WINDOW {
+                    state.stop.store(true, Ordering::SeqCst);
+                    if let Some(w) = window.app_handle().get_webview_window(GPU_WINDOW) {
+                        let _ = w.close();
+                    }
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -128,7 +271,10 @@ pub fn run() {
             power_status,
             cpu_base_mhz,
             run_cpu_test,
-            stop_cpu_test
+            stop_cpu_test,
+            run_gpu_test,
+            stop_gpu_test,
+            gpu_load_failed
         ])
         .run(tauri::generate_context!())
         .expect("error while running TrueSpecyLap");

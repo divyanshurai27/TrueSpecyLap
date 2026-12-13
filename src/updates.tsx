@@ -1,7 +1,7 @@
 // Auto-update, the OwlBreak way: check GitHub Releases, verify the signature, install, restart.
 // The Tauri updater verifies every download against the public key in tauri.conf.json,
 // so a tampered or unsigned file is rejected before anything is installed.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { check, type Update } from "@tauri-apps/plugin-updater";
@@ -10,7 +10,20 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 
 export const RELEASES_URL = "https://github.com/divyanshurai27/TrueSpecyLap/releases/latest";
 const AUTO_KEY = "truespecylap.autoUpdate";
-const DISMISSED_KEY = "truespecylap.dismissedVersion";
+/** "Later" snoozes one version for a day; it used to hide it for good ("dismissedVersion"). */
+const SNOOZE_KEY = "truespecylap.snoozedUpdate";
+const SNOOZE_MS = 24 * 60 * 60 * 1000;
+/** While the app stays open it checks again this often. */
+const RECHECK_MS = 6 * 60 * 60 * 1000;
+
+function snoozed(version: string): boolean {
+  try {
+    const s = JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? "null") as { version: string; until: number } | null;
+    return !!s && s.version === version && Date.now() < s.until;
+  } catch {
+    return false;
+  }
+}
 const inTauri = "__TAURI_INTERNALS__" in window;
 
 export type UpdateState =
@@ -23,6 +36,8 @@ export type UpdateState =
 
 export function useUpdater() {
   const [state, setState] = useState<UpdateState>({ kind: "idle" });
+  const current = useRef(state);
+  current.current = state;
   const [update, setUpdate] = useState<Update | null>(null);
   const [version, setVersion] = useState("");
   const [installKind, setInstallKind] = useState<"installed" | "portable">("portable");
@@ -33,20 +48,22 @@ export function useUpdater() {
     setAutoUpdateState(on);
   };
 
-  /** `manual` shows "up to date" and ignores a version the user dismissed earlier. */
+  /** `manual` shows "up to date" and errors, and ignores a snoozed version. */
   const runCheck = useCallback(async (manual: boolean) => {
     if (!inTauri) return;
+    // A background re-check never interrupts an offer on screen or a download in progress.
+    if (!manual && current.current.kind !== "idle") return;
     setState({ kind: "checking" });
     try {
       const found = await check();
-      if (!found || (!manual && localStorage.getItem(DISMISSED_KEY) === found.version)) {
+      if (!found || (!manual && snoozed(found.version))) {
         setState(manual ? { kind: "upToDate" } : { kind: "idle" });
         return;
       }
       setUpdate(found);
       setState({ kind: "available", version: found.version, notes: found.body ?? "" });
     } catch (e) {
-      // Offline or GitHub unreachable: stay quiet on automatic checks.
+      // Offline or GitHub unreachable: stay quiet on automatic checks; the next one retries.
       setState(manual ? { kind: "error", message: String(e) } : { kind: "idle" });
     }
   }, []);
@@ -59,13 +76,23 @@ export function useUpdater() {
 
   useEffect(() => {
     if (!inTauri || !autoUpdate) return;
-    const t = setTimeout(() => runCheck(false), 3000);
-    return () => clearTimeout(t);
+    localStorage.removeItem("truespecylap.dismissedVersion"); // the old, permanent "Later"
+    const first = setTimeout(() => runCheck(false), 3000);
+    const again = setInterval(() => runCheck(false), RECHECK_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(again);
+    };
   }, [autoUpdate, runCheck]);
 
   const install = useCallback(async () => {
     if (installKind === "portable") {
-      await openUrl(RELEASES_URL);
+      // Only this repository's pages may be opened (capabilities/default.json).
+      try {
+        await openUrl(RELEASES_URL);
+      } catch (e) {
+        setState({ kind: "error", message: String(e) });
+      }
       return;
     }
     if (!update) return;
@@ -92,7 +119,8 @@ export function useUpdater() {
   }, [installKind, update]);
 
   const dismiss = useCallback(() => {
-    if (state.kind === "available") localStorage.setItem(DISMISSED_KEY, state.version);
+    if (state.kind === "available")
+      localStorage.setItem(SNOOZE_KEY, JSON.stringify({ version: state.version, until: Date.now() + SNOOZE_MS }));
     setState({ kind: "idle" });
   }, [state]);
 
@@ -156,7 +184,11 @@ export function UpdateBanner({ u }: { u: Updater }) {
   if (s.kind === "error") {
     return (
       <div className="update-bar err">
-        <span className="update-text">Could not check for updates. Check the internet connection and try again.</span>
+        <span className="update-text">
+          {/open/i.test(s.message) && /url/i.test(s.message)
+            ? `Could not open the download page. Go to ${RELEASES_URL.replace("https://", "")} in your browser.`
+            : "Could not check for updates. Check the internet connection and try again."}
+        </span>
         <button className="btn small-btn" onClick={u.dismiss}>
           OK
         </button>

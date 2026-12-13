@@ -26,3 +26,4 @@ dist-ssr
 # Update signing keys must never be committed (kept in %USERPROFILE%\.truespecylap and GitHub secrets)
 *.key
 *.key.pub
+*.tsbuildinfo

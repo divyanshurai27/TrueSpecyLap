@@ -45,3 +45,28 @@ export interface ScanReport {
   checks: CheckResult[];
   verdict: Verdict;
 }
+
+// CPU load test (src-tauri/src/cputest.rs)
+
+export interface CpuSample {
+  t: number;
+  mhz: number | null;
+  load: number | null;
+  onAc: boolean;
+  battery: number | null;
+}
+
+export type StopReason = "completed" | "userStopped" | "chargerRemoved" | "batteryLow";
+
+export interface CpuTestOutcome {
+  check: CheckResult;
+  stopReason: StopReason;
+  baseMhz: number | null;
+  report: ScanReport | null;
+}
+
+export interface PowerStatus {
+  onAc: boolean;
+  battery: number | null;
+  hasBattery: boolean;
+}

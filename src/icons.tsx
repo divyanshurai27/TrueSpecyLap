@@ -251,3 +251,29 @@ export const CATEGORY_ICON: Record<string, () => ReactNode> = {
   Power: IconPower,
   Manual: IconHand,
 };
+
+export const IconGauge = () => (
+  <Svg size={18}>
+    <path d="M4.5 18a8.5 8.5 0 1 1 15 0" />
+    <path d="m12 13 3.5-4" />
+    <circle cx="12" cy="13.5" r="1.4" fill="currentColor" stroke="none" />
+  </Svg>
+);
+
+export const IconPlay = () => (
+  <Svg size={16}>
+    <path d="M7 5.5v13l11-6.5-11-6.5Z" fill="currentColor" />
+  </Svg>
+);
+
+export const IconStop = () => (
+  <Svg size={16}>
+    <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+  </Svg>
+);
+
+export const IconPlug = () => (
+  <Svg size={18}>
+    <path d="M9 3v5M15 3v5M6.5 8h11v3a5.5 5.5 0 0 1-11 0V8ZM12 16.5V21" />
+  </Svg>
+);

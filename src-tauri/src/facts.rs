@@ -46,6 +46,8 @@ pub struct Cpu {
     pub name: Option<String>,
     pub cores: Option<u32>,
     pub threads: Option<u32>,
+    // The collector writes "maxClockMHz"; camelCase would expect "maxClockMhz".
+    #[serde(rename = "maxClockMHz")]
     pub max_clock_mhz: Option<u32>,
 }
 

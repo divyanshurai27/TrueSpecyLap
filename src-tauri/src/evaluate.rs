@@ -487,9 +487,25 @@ fn not_tested_yet() -> Vec<CheckResult> {
         ("test-manual", "Manual", "Screen, keyboard, ports, camera and audio"),
     ]
     .into_iter()
-    .map(|(id, cat, title)| check(id, cat, title, Status::NotTested, "Not run yet",
-        "This test is planned for the next TrueSpecyLap build.", "TrueSpecyLap"))
+    .map(|(id, cat, title)| {
+        let detail = if id == "test-cpu" {
+            "Open Tests and run the CPU test. It takes one minute with the charger in."
+        } else {
+            "This test is planned for the next TrueSpecyLap build."
+        };
+        check(id, cat, title, Status::NotTested, "Not run yet", detail, "TrueSpecyLap")
+    })
     .collect()
+}
+
+/// Puts a test result into the report (replacing the check with the same id) and
+/// recomputes the verdict.
+pub fn apply_check(report: &mut ScanReport, result: CheckResult) {
+    match report.checks.iter_mut().find(|c| c.id == result.id) {
+        Some(c) => *c = result,
+        None => report.checks.push(result),
+    }
+    report.verdict = verdict(&report.checks, report.mode);
 }
 
 // ---------------------------------------------------------------- summary, verdict
@@ -557,6 +573,13 @@ mod tests {
         assert_eq!(f.disks.len(), 1, "one disk printed as a bare object");
         assert_eq!(f.nvidia.len(), 1, "one NVIDIA GPU printed as a bare object");
         assert_eq!(f.gpus.len(), 2);
+    }
+
+    #[test]
+    fn reads_cpu_base_clock_for_the_load_test() {
+        // The CPU load test turns "% Processor Performance" into GHz with this value.
+        let f = parse(DEV_LAPTOP).unwrap();
+        assert_eq!(f.cpu.and_then(|c| c.max_clock_mhz), Some(2000));
     }
 
     #[test]

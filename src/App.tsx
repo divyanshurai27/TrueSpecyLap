@@ -1,9 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import type { CheckResult, Mode, ScanReport, Status } from "./types";
+import type { Mode, ScanReport, Status } from "./types";
+import { CheckRow } from "./CheckRow";
+import { CpuTest } from "./CpuTest";
 import {
   CATEGORY_ICON,
   IconArrow,
+  IconGauge,
   IconGrid,
   IconInfo,
   IconList,
@@ -25,22 +28,14 @@ type Screen =
   | { kind: "report"; report: ScanReport }
   | { kind: "error"; message: string };
 
-type Page = "overview" | "checks" | "device";
+type Page = "overview" | "checks" | "tests" | "device";
 
 const PAGES: { id: Page; label: string; icon: () => ReactNode }[] = [
   { id: "overview", label: "Overview", icon: IconGrid },
   { id: "checks", label: "Health checks", icon: IconList },
+  { id: "tests", label: "Tests", icon: IconGauge },
   { id: "device", label: "Device details", icon: IconInfo },
 ];
-
-const STATUS_LABEL: Record<Status, string> = {
-  pass: "Pass",
-  info: "Info",
-  warning: "Warning",
-  fail: "Fail",
-  notSupported: "Not supported",
-  notTested: "Not tested",
-};
 
 const SCAN_STEPS = [
   "System and Windows",
@@ -79,17 +74,17 @@ async function runScan(mode: Mode): Promise<ScanReport> {
   throw new Error("TrueSpecyLap must be run as the desktop app.");
 }
 
-/** Dev-only deep links (#scanning, #report, #checks, #device) for designing screens. */
+/** Dev-only deep links (#scanning, #report, #checks, #tests, #tests-run, #device) for designing screens. */
 async function initialState(): Promise<{ screen: Screen; page: Page }> {
   const start = { screen: { kind: "start" } as Screen, page: "overview" as Page };
   if (inTauri || !import.meta.env.DEV) return start;
   const hash = location.hash.slice(1);
   if (hash === "scanning") return { ...start, screen: { kind: "scanning", mode: "used" } };
-  if (["report", "checks", "device"].includes(hash)) {
+  if (["report", "checks", "tests", "tests-run", "device"].includes(hash)) {
     const { sampleReport } = await import("./dev/sampleReport");
     return {
       screen: { kind: "report", report: sampleReport },
-      page: hash === "report" ? "overview" : (hash as Page),
+      page: hash === "report" ? "overview" : hash === "tests-run" ? "tests" : (hash as Page),
     };
   }
   return start;
@@ -99,6 +94,8 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>({ kind: "start" });
   const [page, setPage] = useState<Page>("overview");
   const [theme, setTheme] = useState<Theme>(savedTheme);
+  const [testRunning, setTestRunning] = useState(false);
+  const [baseMhz, setBaseMhz] = useState<number | null>(null);
   const updater = useUpdater();
 
   useEffect(() => {
@@ -118,6 +115,7 @@ export default function App() {
     setScreen({ kind: "scanning", mode });
     try {
       setScreen({ kind: "report", report: await runScan(mode) });
+      if (inTauri) setBaseMhz(await invoke<number | null>("cpu_base_mhz"));
     } catch (e) {
       setScreen({ kind: "error", message: String(e) });
     }
@@ -187,7 +185,12 @@ export default function App() {
               <button className="btn" onClick={() => printReport(theme)}>
                 <IconPrint /> Save as PDF
               </button>
-              <button className="btn" onClick={() => setScreen({ kind: "start" })}>
+              <button
+                className="btn"
+                disabled={testRunning}
+                title={testRunning ? "Wait for the test to finish" : undefined}
+                onClick={() => setScreen({ kind: "start" })}
+              >
                 <IconRefresh /> New scan
               </button>
             </div>
@@ -216,6 +219,13 @@ export default function App() {
               </div>
               <div className={`page ${page === "checks" ? "active" : ""}`}>
                 <Checks report={screen.report} />
+              </div>
+              <div className={`page no-print ${page === "tests" ? "active" : ""}`}>
+                <CpuTest
+                  baseMhz={baseMhz}
+                  onReport={(report) => setScreen({ kind: "report", report })}
+                  onRunningChange={setTestRunning}
+                />
               </div>
               <div className={`page ${page === "device" ? "active" : ""}`}>
                 <Device report={screen.report} />
@@ -289,7 +299,7 @@ function Welcome({ onScan }: { onScan: (mode: Mode) => void }) {
             );
           })}
         </ul>
-        <p className="muted small">Load tests and manual checks arrive in the next build.</p>
+        <p className="muted small">After the scan, run the one-minute CPU load test from Tests.</p>
       </div>
     </div>
   );
@@ -371,7 +381,7 @@ function Overview({ report, onShowChecks }: { report: ScanReport; onShowChecks: 
           <h2 className="verdict-title">{verdict.headline}</h2>
           {verdict.partial && (
             <p className="muted small">
-              Provisional result. Load tests and manual checks are not part of this build yet.
+              Provisional result: some tests have not been run yet. Run the CPU test from Tests.
             </p>
           )}
         </div>
@@ -473,26 +483,6 @@ function Checks({ report }: { report: ScanReport }) {
           </section>
         );
       })}
-    </div>
-  );
-}
-
-function CheckRow({ check }: { check: CheckResult }) {
-  return (
-    <div className={`check-row ${check.status}`}>
-      <div className="check-main">
-        <div className="row-title">{check.title}</div>
-        {check.detail && <p className="check-detail">{check.detail}</p>}
-        {check.recommendation && <p className="check-rec">{check.recommendation}</p>}
-        <p className="check-source">Source: {check.source}</p>
-      </div>
-      <div className="check-side">
-        <span className="row-value">{check.value}</span>
-        <span className={`chip ${check.status}`}>
-          <StatusGlyph status={check.status} size={14} />
-          {STATUS_LABEL[check.status]}
-        </span>
-      </div>
     </div>
   );
 }

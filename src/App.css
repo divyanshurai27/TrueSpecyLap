@@ -299,3 +299,64 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .switch-row input:checked + .switch { background: var(--brand); }
 .switch-row input:checked + .switch::after { transform: translateX(13px); }
 .switch-row input:focus-visible + .switch { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* ------------------------------------------------------------ tests */
+.test-card { overflow: hidden; }
+.test-head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px; }
+.test-head .group-icon { margin-top: 2px; }
+.test-title { flex: 1; min-width: 0; }
+.test-title .card-title { margin: 0 0 2px; }
+.test-title p { margin: 0; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.notice {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 0 20px 16px; padding: 10px 14px; border-radius: 8px; font-size: 13px;
+}
+.notice svg { flex: none; margin-top: 1px; }
+.notice.warning { background: var(--warning-soft); color: var(--warning); }
+.notice.warning svg { color: var(--warning-icon); }
+.notice.fail { background: var(--fail-soft); color: var(--fail); }
+
+.test-facts {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  margin: 0; padding: 0; list-style: none;
+  border-top: 1px solid var(--border-soft); background: var(--border-soft);
+}
+.test-facts li { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; background: var(--surface); }
+.test-facts strong { font-size: 13.5px; }
+.test-facts span { color: var(--muted); font-size: 12.5px; }
+
+.test-live { padding: 4px 20px 20px; border-top: 1px solid var(--border-soft); }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding-top: 16px; }
+.metric { display: flex; flex-direction: column; gap: 2px; }
+.metric-l { color: var(--muted); font-size: 12.5px; }
+.metric-v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.metric.strong .metric-v { font-size: 26px; color: var(--brand); line-height: 1.25; }
+.test-live .progress { margin: 14px 0 0; }
+
+.chart { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 18px; }
+.chart-y {
+  display: flex; flex-direction: column; justify-content: space-between;
+  height: 200px; color: var(--faint); font-size: 11.5px; text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.chart-y span { line-height: 0; }
+.chart-plot { position: relative; }
+.chart-plot svg { display: block; width: 100%; height: 200px; overflow: visible; }
+.chart-plot .grid { stroke: var(--border-soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.chart-plot .base { stroke: var(--faint); stroke-width: 1.2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.chart-plot .area { fill: var(--brand); opacity: 0.1; }
+.chart-plot .line { fill: none; stroke: var(--brand); stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.base-label {
+  position: absolute; right: 4px; transform: translateY(-120%);
+  font-size: 11.5px; color: var(--muted); background: var(--surface); padding: 0 4px;
+}
+.chart-x { display: flex; justify-content: space-between; margin-top: 6px; color: var(--faint); font-size: 11.5px; }
+
+.test-result { border-top: 1px solid var(--border-soft); }
+.test-result .check-row { padding: 16px 20px; }
+
+@media (max-width: 900px) {
+  .test-facts, .metrics { grid-template-columns: repeat(2, 1fr); }
+}

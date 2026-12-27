@@ -48,4 +48,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
           git commit -q -m "Update download badges"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" badges
+          remote="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          # Every push makes GitHub show the repo as just updated, so skip it when the counts are the same.
+          if git fetch -q --depth 1 "$remote" badges && git diff --quiet FETCH_HEAD HEAD; then
+            echo "Counts unchanged, nothing to push"
+            exit 0
+          fi
+          git push -f "$remote" badges
